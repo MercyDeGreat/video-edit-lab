@@ -1,51 +1,56 @@
 ---
 name: Cinematic Color Grading & Film Emulation
-description: Named "Cinematic Color Grading & Film Emulation". Use when balancing multi-camera footage, protecting skin tones, building color-block story arcs, and applying zero-plugin Kodak Vision3 halation, split luma/chroma grain, and subtle optical finishing.
+description: Named "Cinematic Color Grading & Film Emulation". Use when managing real camera LOG footage (S-Log3, C-Log3, Apple Log, V-Log, ARRI LogC4), working in ACEScct or DaVinci Wide Gamut, verifying exposure and skin tones on Waveform and Vectorscope (123-degree line), building 3D .cube LUTs, and applying zero-plugin Kodak Vision3 halation, split luma/chroma grain, and optical finishing.
 ---
 
 ## When to use
-Use this skill whenever footage needs cohesive visual polish, multi-camera matching, mood-driven color storytelling, or tactile film character, whether grading log/RAW camera clips in DaVinci Resolve/Premiere, Rec.709 phone footage in CapCut, or automated FFmpeg finishing chains.
+Use this skill whenever footage needs studio-grade color management, multi-camera matching (e.g., Sony + iPhone Apple Log + drone), protected human skin tones, narrative color-block arcs, custom 3D `.cube` LUT creation, or organic photochemical film emulation.
 
-## Technique Families
-- **F-COLOR-BLOCK-ARC**, Assigning distinct color temperatures/palettes to each story chapter so energy shifts visually.
-- **F-ACCENT-COLOR-GRADE**, Subtle desaturation of surroundings while preserving one signature accent color shared by subject and graphics.
-- **F-DRIP-MELT-RELIGHT**, Shifting lighting temperature and contrast across matched framing to signify time or mood transitions.
-- **F-KODAK-HALATION-FINISH**, Zero-plugin luma-keyed red-orange specular halation + split luma/chroma grain uniting digital footage into analog film.
+## Stage 1: Proper Color Management Pipeline (Never Grade Raw LOG by Eye)
+Always separate **technical color-space conversion** from **creative look development**:
+1. **Identify Source Input Color Space & Gamma:**
+   - Sony: `S-Gamut3.Cine / S-Log3`
+   - Canon: `Cinema Gamut / C-Log2` or `C-Log3`
+   - Apple iPhone Pro: `Rec.2020 / Apple Log`
+   - Panasonic: `V-Gamut / V-Log`
+   - ARRI: `ARRI Wide Gamut 4 / LogC4`
+   - DJI Drone: `D-Gamut / D-Log M`
+   - Standard Consumer / Screen Captures: `Rec.709 / Gamma 2.4`
+2. **Choose a Wide Working Space:** Work inside **DaVinci Wide Gamut / Intermediate (DWG)** or **ACEScct** (via **OpenColorIO / OCIO** in Resolve, Nuke, Blender, or FFmpeg `libplacebo` / `lut3d`). Never crush highlights or clip gamut early inside a narrow Rec.709 working node.
+3. **Output Display Transform (ODT):** Convert cleanly at the final node to `Rec.709 (Gamma 2.4)` for web/YouTube/TikTok (tag NCLC `1-1-1` or `1-2-1` properly so macOS/iOS QuickTime gamma shift never washes out blacks).
 
-## Key Techniques
-- **3-Stage Node / Adjustment Order (Never Skip Stage 1):**
-  1. **Primary Balance (Shot-to-Shot Match):** Correct exposure, white balance, and black/white points *per clip* first. On a Waveform monitor, anchor true shadows at `5–10 IRE` (never crushed flat at `0`), midtones/skin at `55–70 IRE` (light-medium skin) or `35–55 IRE` (darker skin), and highlights below `95 IRE` with soft roll-off.
-  2. **Look / Creative Grade (Shared Adjustment Layer):** Apply your creative LUT or color curve at **`25%–55%` intensity** (rarely 100%) on top of balanced shots so the look enhances rather than destroys exposure.
-  3. **Texture & Finish:** Add subtle sharpening (`+5 to +12` on midtone detail only), halation, film grain, and vignette last.
-- **Skin-Tone Protection (The I-Line Rule):**
-  - Open the Vectorscope and verify human skin sits cleanly along the **Skin-Tone / I-Line** (between red and yellow).
-  - When pushing cool cyan/teal shadows (`-8` to `-15` blue/cyan in Lift/Shadows), counter-balance midtones/highlights slightly warm (`+4` to `+8` in Gamma/Gain) or use an HSL qualifier to isolate skin hues (`15°–35°`) so faces never turn orange or green.
-- **Color-Block Storytelling Arcs:**
-  - Map color temperature to narrative acts: **Problem/Tension Act** = cooler slate/desaturated (`-10` Temp, `-12` Saturation); **Discovery/Process Act** = neutral crisp clean tech (`0` Temp, crisp contrast); **Payoff/Climax Act** = warm golden highlights (`+8` Temp, `+6` Vibrance).
-- **Zero-Plugin FFmpeg `lavfi` Film Finishing Chains (`vfx-grain-lavfi` Standard):**
-  - **Kodak Vision3 250D Halation + Grain Chain:**
-    `split=2[a][b];[a]curves=master='0/0.02 0.5/0.5 1/0.96',noise=alls=8:allf=t+u,eq=saturation=1.05:gamma_r=1.02:gamma_b=0.98[base];[b]lumakey=threshold=0.78:tolerance=0.10,boxblur=10:1,colorchannelmixer=rr=1.0:gg=0.60:bb=0.45[halo];[base][halo]blend=all_mode=screen:all_opacity=0.35,format=yuv420p`
-  - **Clean Digital Split Luma/Chroma Grain (for UI + Hybrid Edits):**
-    `noise=c0s=5:c0f=t+u:c1s=2:c1f=t:c2s=2:c2f=t`, keeps grain organic without chroma confetti.
-  - **Subtle Optical Chromatic Aberration (hero/transition frames only):**
-    `format=gbrp,rgbashift=rh=1:rv=0:gh=0:gv=0:bh=-1:bv=0,format=yuv420p`.
+## Stage 2: Scope-Verified Primary Balance & Multi-Cam Matching
+Never trust your eyes alone on an uncalibrated screen. Verify every hero shot on scopes:
+1. **Luma Waveform (Exposure & Contrast):**
+   - Deep shadows / black floor: **5 to 12 IRE** (avoid crushing to 0 IRE unless intentional silhouette).
+   - Middle gray (18% card / neutral concrete): **38 to 45 IRE**.
+   - Human skin tones (key side): **50 to 70 IRE** depending on complexion; never clip highlights on foreheads or cheeks.
+   - Specular highlights: soft roll-off below **95 to 98 IRE**.
+2. **RGB Parade (White Balance):** Align neutral whites, grays, and blacks across R, G, and B channels before adding any creative warmth or teal tint. Match secondary B-cameras to the hero A-camera here.
+3. **Vectorscope (Skin-Tone Protection):**
+   - Lock all human skin tones (regardless of ethnicity) tightly along the **Skin-Tone Indicator Line at ~123 degrees** (between Red and Yellow).
+   - Keep skin saturation natural (roughly 20% to 35% of the vectorscope radius); isolate skin via Hue-vs-Hue and Hue-vs-Sat or a gentle qualifier before pushing stylized shadow/highlight splits.
 
-## Retention Rules
-- **Visual consistency prevents subconscious friction:** Jarring exposure or white-balance jumps between A-cam and B-roll make viewers perceive an edit as amateur within 2 seconds.
-- **Preserve brand/subject readability:** Color grades should guide the eye to the subject (slightly brighter exposure + subtle `-12%` edge vignette), never bury faces in muddy shadows.
-- **Match B-roll to A-cam:** Always sample A-cam's black level (`0/0.02` toe) and highlight warmth when grading stock or secondary B-roll clips.
+## Stage 3: Fixed Node / Adjustment Tree Architecture
+Keep grading modular and repeatable across an entire project:
+1. **Node 01 (Noise Reduction):** Temporal NR (mild, before color transforms so grain is not amplified).
+2. **Node 02 (CST In):** Camera LOG -> Working Space (DWG / ACEScct).
+3. **Node 03 (Exposure & Contrast):** Primaries, pivot, shadow/highlight roll-off.
+4. **Node 04 (White Balance & Multi-Cam Match):** Offset / Temp / Tint.
+5. **Node 05 (Skin Tone Isolation / Secondaries):** Protect 123-degree line, tame distracting neon background colors.
+6. **Node 06 (Creative Look / Split-Toning / Color-Block Arc):** Subtle shadow/highlight color separation (e.g., warm golden key + cool muted slate shadows) tied to story acts.
+7. **Node 07 (CST Out / Film Print Emulation):** Working Space -> Rec.709 (e.g., Kodak 2383 PFE curve with soft highlight compression).
+8. **Node 08 (Optical Finishing):** Halation, gentle bloom, and split luma/chroma film grain.
 
-## Common Mistakes to Avoid
-- Slapping a 100%-opacity teal-and-orange LUT onto un-balanced Rec.709 footage, clipping highlights and ruining skin tones.
-- Crushing blacks to `0 IRE` so dark hair, jackets, and shadows turn into flat blocky compression artifacts on mobile screens.
-- Over-sharpening talking-head footage, exaggerating skin pores and creating white halos around edges.
-- Using heavy fake VHS/chromatic-aberration glitches on clean modern footage where they don't fit the story.
+## Stage 4: Zero-Plugin Photochemical Film Emulation & 3D `.cube` LUTs
+- **Kodak Vision3 Red-Orange Halation:** Extract bright luminance peaks above 85 IRE -> blur red channel heavily (radius 18 to 35 px at 1080p) and green channel lightly (radius 6 to 10 px, 35% gain) -> blend back over the plate via **Screen** at 10% to 22% opacity (strictly in planar RGB `format=gbrp` in FFmpeg so YUV never introduces magenta tint). Keep it subtle so high-contrast edges glow organically rather than bleeding neon red.
+- **Split Luma/Chroma Grain:** Apply fine organic 35mm-style luminance grain concentrated in midtones (rolled off in pure blacks and peak whites) with minimal low-frequency chroma noise. Never slap uniform digital static over the frame.
+- **3D `.cube` LUT Creation & QA:** Export creative looks as **33x33x33** (or 65x65x65 for finishing) `.cube` LUTs with `DOMAIN_MIN 0.0 0.0 0.0` and `DOMAIN_MAX 1.0 1.0 1.0`. Always stress-test a new LUT on a smooth color gradient ramp to verify zero banding, clipping, or hue inversions.
 
-## Output Format
-1. **Color Script & Look Sheet:** `Act/Section | Palette Hex (Shadows/Mids/Highlights/Accent) | Temp/Tint Shift | Contrast/Roll-Off Target | Halation/Grain Notes`.
-2. **CapCut / DaVinci Resolve / Premiere / ffmpeg Grade Recipe:** Exact node/adjustment order, IRE targets, LUT blend percentage, skin-tone HSL guardrails, and exact `ffmpeg lavfi` Kodak Vision3 / split-grain finishing chain.
-3. **Pre-Flight Checklist:**
-   - [ ] All clips primary-balanced on Waveform before creative look applied.
-   - [ ] Skin tones sit cleanly on the Vectorscope I-line across every talking shot.
-   - [ ] Highlights roll off smoothly below `95 IRE`; blacks sit cleanly above `3 IRE`.
-   - [ ] Grade checked on a mobile OLED screen at 50% brightness for shadow legibility.
+## Pre-Flight Checklist
+- [ ] Source camera LOG profiles identified and converted cleanly through DWG or ACEScct (zero raw LOG graded by eye).
+- [ ] Waveform confirms clean black floor (5 to 12 IRE), rolled-off highlights (<98 IRE), and balanced RGB Parade on neutrals.
+- [ ] Vectorscope confirms all skin tones sit cleanly on the 123-degree line with natural saturation.
+- [ ] Color-block arc shifts intentionally across story beats without jarring shot-to-shot jumps.
+- [ ] Halation and grain are organic and invisible at normal viewing distance (zero heavy filter look).
+- [ ] Export color tags (`Rec.709 / bt709`) verified so web browsers and iOS/macOS render identical contrast.
