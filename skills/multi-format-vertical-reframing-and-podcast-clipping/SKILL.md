@@ -1,0 +1,48 @@
+---
+name: "Multi-Format Vertical Reframing & Podcast Clipping"
+description: "Use when turning 16:9 podcasts, interviews, or long-form videos into viral 9:16 Shorts/Reels/TikToks with active-speaker reframing, split layouts, and safe-zone compliance."
+---
+
+## When to use
+Use this skill when repurposing horizontal `16:9` podcasts, interviews, webinars, or YouTube episodes into standalone `9:16` vertical clips (`1080x1920`, 25–65s) engineered to perform natively on TikTok, Instagram Reels, YouTube Shorts, and X.
+
+## Technique Families
+- **F-PIP-CANVAS-ALTERNATION** — Switching smoothly between full-frame single speaker, 2-up vertical split-screen, and B-roll/graphic overlays.
+- **F-PROOF-FIRST-REEL** — Extracting the sharpest 3-second peak insight or emotional climax to open the clip cold.
+
+## Key Techniques
+- **Clip Selection (The Self-Contained Arc Test):**
+  - Never clip a random mid-conversation tangent that requires 10 minutes of prior context. Extract a **25–60s standalone story** containing: (1) an immediate bold claim, counterintuitive insight, or emotional tension in seconds `0–3`; (2) concrete reasoning/story in `3–45s`; (3) a crisp punchline or takeaway in the final `5s`.
+  - If the best sentence happens at second `18`, **steal that 2–3s line as a cold-open teaser** (or reorder the opening clause cleanly) so frame 1 hooks immediately.
+- **Active-Speaker Reframing (Crisp Cuts Over Jittery Auto-Pan):**
+  - **1-Person Framing:** Crop `16:9` (`3840x2160` preferred so 4K retains full 1080p sharpness when scaled `~178%`) centered horizontally on the speaker's nose/eyes, placing the **eye-line at `28%–35%` from the top edge** (rule of thirds).
+  - **2-Person Conversation:** Do NOT use nauseating auto-pan camera tracking that whips left/right on every 'yeah/uh-huh'. Instead, use **hard camera-switch cuts** between Speaker A (`9:16` crop), Speaker B (`9:16` crop), and a **Stacked 50/50 Vertical Split-Screen** during rapid back-and-forth banter or key reactions.
+- **Platform UI Safe-Zone Architecture (`1080x1920`):**
+  - Keep all faces, captions, and visual focal points strictly outside platform UI overlays:
+    - **Top exclusion:** `0–14%` (`0–270 px`) — status bar, Following/For You tabs.
+    - **Bottom exclusion:** `76–100%` (`1460–1920 px`) — username, caption text, audio ticker.
+    - **Right-edge exclusion:** `82–100%` (`885–1080 px`) from `45%–85%` height — Like/Comment/Bookmark/Share icons.
+  - Ideal caption anchor band: **`62%–72%` from top** (`Y = 1190–1380 px`), centered horizontally with `80 px` left/right padding.
+- **Pacing & Visual B-Roll Injection:**
+  - Tighten podcast dead air (`>0.3s` pauses, 'um/like', crosstalk filler) by `15–25%` while keeping natural laughter and reactions.
+  - Inject 1–2 relevant B-roll cutaways, headline cards, or stat visuals inside the middle `15–40s` so the clip doesn't feel like a lazy unedited podcast rip.
+
+## Retention Rules
+- **4K source priority:** When reframing 1080p horizontal footage vertically, apply subtle sharpening (`+8–12`) or use a 2-up/blurred-frame layout so upscaled crops don't look soft.
+- **Cut to the listener during spicy claims:** Showing the co-host's eyebrow raise or shock doubles comment engagement.
+- **Zero 'As I was saying earlier...' openers:** Trim ruthlessly until word 1 makes total sense to a cold stranger scrolling a feed.
+
+## Common Mistakes to Avoid
+- Placing captions at `85%` height where TikTok/Reels descriptions completely cover them.
+- Leaving robotic AI auto-reframe enabled so the frame jitters back and forth on head nods.
+- Exporting a 16:9 letterboxed video with huge black bars top and bottom on vertical platforms.
+- Cutting off the speaker's chin or forehead on close crops.
+
+## Output Format
+1. **Clip Extraction & Reframe Sheet:** `Clip Timecode | Layout Mode (Single-A / Single-B / 50-50 Split / B-Roll) | Crop Anchor (X, Y) | Eye-Line % | Caption Band | Visual Reset`.
+2. **CapCut / Premiere / Resolve / ffmpeg Recipe:** Exact `1080x1920` crop math (`crop=trunc(ih*9/16/2)*2:ih:x:0,scale=1080:1920`), 50/50 split-screen coordinates, safe-zone overlay check, and `-14 LUFS` voice master.
+3. **Pre-Flight Checklist:**
+   - [ ] Clip stands 100% on its own with zero required episode context.
+   - [ ] Speaker eye-line sits consistently at `28%–35%` from top.
+   - [ ] Zero captions, faces, or callouts collide with TikTok/Reels/Shorts UI overlays.
+   - [ ] Hard cuts or 50/50 splits used for banter instead of jittery auto-pan.
