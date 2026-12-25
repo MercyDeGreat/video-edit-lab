@@ -1,0 +1,1108 @@
+#!/usr/bin/env python3
+"""
+Video Edit Lab: Single-Command Master Studio Pipeline (run_pipeline.py)
+
+Orchestrates Video Edit Lab's studio CLI tools end-to-end in one command:
+  Stage 1: Ingest raw clips (ffprobe) & analyze optional reference video (analyze_reference.py)
+  Stage 2: Load persistent Asset Library, save Style Card, pick unused BPM-matched music (asset_library.py)
+  Stage 3: Generate optional 3D .cube LUT (build_lut.py) & export editable NLE timelines (.otio/.fcpxml/.edl via export_otio.py)
+  Stage 4: Render optional ProRes 4444 alpha editorial lower-third (render_motion_alpha.py)
+  Stage 5: Assemble timeline, apply grade & alpha composite, duck & 2-pass -14 LUFS master (FFmpeg)
+  Stage 6: Run automated Multi-Gate QA (audit_master.py, mix_listen_qa.py, compare_reference.py) & write unified report
+
+Author: Video Edit Lab (@MercyDeGreat)
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+
+VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".m4v", ".webm", ".avi"}
+DEFAULT_LIBRARY_DB = Path.home() / ".video-edit-lab" / "library.json"
+VALID_LUTS = ("none", "dark_minimal_ui", "kodak2383_warm", "log_to_rec709_clean", "vox_editorial")
+
+
+def run_cmd(cmd: List[str], check: bool = False) -> Tuple[int, str, str]:
+    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if check and proc.returncode != 0:
+        raise RuntimeError(
+            f"Command failed (rc={proc.returncode}): {' '.join(cmd)}\n"
+            f"STDOUT: {proc.stdout[-800:]}\nSTDERR: {proc.stderr[-800:]}"
+        )
+    return proc.returncode, proc.stdout, proc.stderr
+
+
+def parse_fps(rate_str: str) -> float:
+    if not rate_str or rate_str in ("0/0", "N/A"):
+        return 24.0
+    if "/" in rate_str:
+        num, den = rate_str.split("/", 1)
+        d = float(den)
+        return round(float(num) / d, 3) if d != 0 else 24.0
+    return round(float(rate_str), 3)
+
+
+def probe_media(path: Path) -> Dict[str, Any]:
+    cmd = [
+        "ffprobe", "-v", "error", "-print_format", "json",
+        "-show_format", "-show_streams", str(path),
+    ]
+    _, out, _ = run_cmd(cmd, check=True)
+    data = json.loads(out)
+    fmt = data.get("format", {})
+    streams = data.get("streams", [])
+    v_stream = next((s for s in streams if s.get("codec_type") == "video"), None)
+    a_stream = next((s for s in streams if s.get("codec_type") == "audio"), None)
+    dur = float(fmt.get("duration") or (v_stream.get("duration") if v_stream else 0.0) or 0.0)
+    return {
+        "path": str(path.resolve()),
+        "name": path.name,
+        "duration_s": round(dur, 4),
+        "width": int(v_stream.get("width", 0)) if v_stream else 0,
+        "height": int(v_stream.get("height", 0)) if v_stream else 0,
+        "fps": parse_fps(v_stream.get("avg_frame_rate", "24/1")) if v_stream else 24.0,
+        "has_audio": a_stream is not None,
+    }
+
+
+def discover_clips(clip_args: List[str]) -> List[Path]:
+    found: List[Path] = []
+    seen = set()
+    for raw in clip_args:
+        p = Path(raw).expanduser().resolve()
+        if p.is_dir():
+            candidates = sorted(
+                child for child in p.iterdir()
+                if child.is_file() and child.suffix.lower() in VIDEO_EXTS
+            )
+            for c in candidates:
+                if str(c) not in seen:
+                    seen.add(str(c))
+                    found.append(c)
+        elif p.is_file():
+            if str(p) not in seen:
+                seen.add(str(p))
+                found.append(p)
+        else:
+            raise FileNotFoundError(f"Clip path not found: {raw}")
+    if not found:
+        raise ValueError("No valid video clips discovered from --clips arguments.")
+    return found
+
+
+def snap_to_frame(seconds: float, fps: float) -> float:
+    frames = max(1, int(round(seconds * fps)))
+    return round(frames / fps, 6)
+
+
+def compute_target_shot_len(target_asl: float, target_bpm: float, fps: float) -> float:
+    clamped = max(1.8, min(4.5, target_asl))
+    if target_bpm and target_bpm >= 60.0:
+        beat_s = 60.0 / target_bpm
+        beats = max(2, int(round(clamped / beat_s)))
+        if beats >= 4 and beats % 2 == 1:
+            beats += 1
+        quantized = beats * beat_s
+        clamped = max(1.8, min(4.5, quantized))
+    return snap_to_frame(clamped, fps)
+
+
+def build_editorial_lower_third_html(
+    title: str,
+    subtitle: str,
+    duration_s: float,
+    width: int,
+    height: int,
+) -> str:
+    """Clean studio editorial dark-glass lower third with zero AI neon slop."""
+    dur_ms = int(round(duration_s * 1000))
+    safe_title = html.escape(title.strip())
+    safe_sub = html.escape(subtitle.strip())
+    is_vertical = height > width
+    left_px = 56 if is_vertical else 84
+    right_rule = "right: 56px;" if is_vertical else "max-width: 960px;"
+    bottom_px = 280 if is_vertical else 88
+    title_size = 30 if is_vertical else 34
+    sub_size = 15 if is_vertical else 16
+    sub_block = f'<div class="subhead" id="subhead">{safe_sub}</div>' if safe_sub else ""
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Video Edit Lab Editorial Lower Third</title>
+<style>
+  * {{
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }}
+  html, body {{
+    width: {width}px;
+    height: {height}px;
+    overflow: hidden;
+    background: transparent;
+    font-family: "Inter", "Helvetica Neue", "DejaVu Sans", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }}
+  .stage {{
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }}
+  .lower-third {{
+    position: absolute;
+    left: {left_px}px;
+    {right_rule}
+    bottom: {bottom_px}px;
+    display: flex;
+    align-items: stretch;
+    gap: 18px;
+    padding: 20px 30px 20px 22px;
+    background: rgba(12, 13, 16, 0.86);
+    border: 1px solid rgba(245, 242, 235, 0.16);
+    border-radius: 6px;
+    box-shadow: 0 22px 44px rgba(0, 0, 0, 0.42);
+    opacity: 0;
+    transform: translateY(26px);
+    will-change: transform, opacity;
+  }}
+  .accent-bar {{
+    width: 3px;
+    flex-shrink: 0;
+    background: #D8B46A;
+    border-radius: 2px;
+    transform-origin: top center;
+    transform: scaleY(0);
+  }}
+  .copy {{
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    overflow: hidden;
+  }}
+  .headline {{
+    font-size: {title_size}px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+    color: #F5F2EB;
+    opacity: 0;
+    transform: translateY(12px);
+  }}
+  .subhead {{
+    font-size: {sub_size}px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #B4BAC4;
+    opacity: 0;
+    transform: translateY(10px);
+  }}
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="lower-third" id="card">
+      <div class="accent-bar" id="bar"></div>
+      <div class="copy">
+        <div class="headline" id="headline">{safe_title}</div>
+        {sub_block}
+      </div>
+    </div>
+  </div>
+<script>
+  const TOTAL_MS = {dur_ms};
+  function clamp01(x) {{ return Math.max(0, Math.min(1, x)); }}
+  function easeOutCubic(t) {{ return 1 - Math.pow(1 - clamp01(t), 3); }}
+  function easeInCubic(t) {{ const c = clamp01(t); return c * c * c; }}
+
+  const card = document.getElementById("card");
+  const bar = document.getElementById("bar");
+  const headline = document.getElementById("headline");
+  const subhead = document.getElementById("subhead");
+
+  function renderAt(tMs) {{
+    const enterCard = easeOutCubic((tMs - 40) / 420);
+    const enterBar = easeOutCubic((tMs - 140) / 360);
+    const enterHead = easeOutCubic((tMs - 200) / 400);
+    const enterSub = easeOutCubic((tMs - 300) / 380);
+
+    const exitStart = Math.max(800, TOTAL_MS - 480);
+    const exitP = easeInCubic((tMs - exitStart) / 440);
+    const outOpacity = 1 - exitP;
+    const outShift = exitP * 16;
+
+    card.style.opacity = String(enterCard * outOpacity);
+    card.style.transform = "translateY(" + ((1 - enterCard) * 26 + outShift) + "px)";
+
+    bar.style.transform = "scaleY(" + enterBar + ")";
+
+    headline.style.opacity = String(enterHead * outOpacity);
+    headline.style.transform = "translateY(" + ((1 - enterHead) * 12) + "px)";
+
+    if (subhead) {{
+      subhead.style.opacity = String(enterSub * outOpacity);
+      subhead.style.transform = "translateY(" + ((1 - enterSub) * 10) + "px)";
+    }}
+  }}
+
+  function tick() {{
+    renderAt(performance.now());
+    requestAnimationFrame(tick);
+  }}
+  renderAt(0);
+  requestAnimationFrame(tick);
+</script>
+</body>
+</html>
+"""
+
+
+def select_music_from_library(
+    scripts_dir: Path,
+    db_path: Path,
+    target_bpm: float,
+    project: str,
+) -> Optional[Dict[str, Any]]:
+    """Query asset_library.py for an unused BPM-matched music bed and mark it used."""
+    cmd = [
+        sys.executable, str(scripts_dir / "asset_library.py"),
+        "--db", str(db_path),
+        "search", "--type", "sound", "--family", "music",
+        "--exclude-recent", "3", "--limit", "50", "--json",
+    ]
+    rc, out, _ = run_cmd(cmd)
+    if rc != 0 or not out.strip():
+        return None
+    try:
+        candidates = json.loads(out)
+    except json.JSONDecodeError:
+        return None
+
+    valid = [c for c in candidates if c.get("path") and Path(c["path"]).exists()]
+    if not valid:
+        cmd_fb = [
+            sys.executable, str(scripts_dir / "asset_library.py"),
+            "--db", str(db_path),
+            "search", "--type", "sound", "--family", "music",
+            "--limit", "50", "--json",
+        ]
+        rc2, out2, _ = run_cmd(cmd_fb)
+        if rc2 == 0 and out2.strip():
+            valid = [c for c in json.loads(out2) if c.get("path") and Path(c["path"]).exists()]
+    if not valid:
+        return None
+
+    def bpm_score(item: Dict[str, Any]) -> Tuple[float, str]:
+        bpm = item.get("bpm")
+        if bpm is None:
+            return (999.0, str(item.get("id", "")))
+        return (abs(float(bpm) - target_bpm), str(item.get("id", "")))
+
+    valid.sort(key=bpm_score)
+    chosen = valid[0]
+
+    run_cmd([
+        sys.executable, str(scripts_dir / "asset_library.py"),
+        "--db", str(db_path),
+        "mark-used", "--id", str(chosen["id"]), "--project", project,
+    ], check=True)
+    return chosen
+
+
+def parse_loudnorm_json(stderr_text: str) -> Optional[Dict[str, str]]:
+    matches = re.findall(r"\{[\s\S]*?\}", stderr_text)
+    for block in reversed(matches):
+        try:
+            obj = json.loads(block)
+            if "input_i" in obj and "input_tp" in obj:
+                return obj
+        except json.JSONDecodeError:
+            continue
+    return None
+
+
+def escape_ffmpeg_filter_path(p: Path) -> str:
+    s = str(p.resolve())
+    return s.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
+
+
+def render_master(
+    segments: List[Dict[str, Any]],
+    total_duration: float,
+    width: int,
+    height: int,
+    fps: float,
+    lut_path: Optional[Path],
+    lower_third_path: Optional[Path],
+    lower_third_start_s: float,
+    music_path: Optional[Path],
+    target_lufs: float,
+    out_master: Path,
+) -> Dict[str, Any]:
+    """Assemble video timeline, grade, alpha composite, mix audio, and 2-pass -14 LUFS master."""
+    tmp_dir = Path(tempfile.mkdtemp(prefix="vel_pipe_render_"))
+    try:
+        # 1. Assemble visual timeline
+        v_inputs: List[str] = []
+        v_filters: List[str] = []
+        for idx, seg in enumerate(segments):
+            v_inputs.extend([
+                "-ss", f"{seg['source_in_s']:.4f}",
+                "-t", f"{seg['duration_s']:.4f}",
+                "-i", seg["media_path"],
+            ])
+            v_filters.append(
+                f"[{idx}:v]"
+                f"scale={width}:{height}:force_original_aspect_ratio=increase,"
+                f"crop={width}:{height},setsar=1,fps={fps},format=yuv420p,setpts=PTS-STARTPTS[v{idx}]"
+            )
+
+        concat_inputs = "".join(f"[v{i}]" for i in range(len(segments)))
+        v_filters.append(f"{concat_inputs}concat=n={len(segments)}:v=1:a=0[vbase]")
+        curr_v = "vbase"
+
+        if lut_path and lut_path.exists():
+            escaped_lut = escape_ffmpeg_filter_path(lut_path)
+            v_filters.append(f"[{curr_v}]lut3d=file='{escaped_lut}'[vlut]")
+            curr_v = "vlut"
+
+        next_idx = len(segments)
+        if lower_third_path and lower_third_path.exists():
+            v_inputs.extend(["-i", str(lower_third_path.resolve())])
+            v_filters.append(f"[{next_idx}:v]format=rgba,setpts=PTS-STARTPTS+{lower_third_start_s:.4f}/TB[ov]")
+            v_filters.append(f"[{curr_v}][ov]overlay=0:0:eof_action=pass:shortest=0,format=yuv420p[vout]")
+            curr_v = "vout"
+            next_idx += 1
+
+        video_only = tmp_dir / "video_only.mp4"
+        cmd_v = [
+            "ffmpeg", "-hide_banner", "-y",
+            *v_inputs,
+            "-filter_complex", ";".join(v_filters),
+            "-map", f"[{curr_v}]",
+            "-t", f"{total_duration:.4f}",
+            "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+            "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+            "-r", str(fps), "-vsync", "cfr",
+            "-an", str(video_only),
+        ]
+        run_cmd(cmd_v, check=True)
+
+        # 2. Build clean raw audio mix (48 kHz stereo PCM WAV)
+        raw_mix = tmp_dir / "raw_mix.wav"
+        any_clip_audio = any(seg.get("has_audio", False) for seg in segments)
+        fade_out_start = max(0.0, total_duration - 0.85)
+
+        if any_clip_audio and music_path and music_path.exists():
+            a_inputs: List[str] = []
+            a_filters: List[str] = []
+            for idx, seg in enumerate(segments):
+                if seg.get("has_audio", False):
+                    a_inputs.extend([
+                        "-ss", f"{seg['source_in_s']:.4f}",
+                        "-t", f"{seg['duration_s']:.4f}",
+                        "-i", seg["media_path"],
+                    ])
+                    a_filters.append(
+                        f"[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
+                        f"atrim=0:{seg['duration_s']:.4f},asetpts=PTS-STARTPTS[a{idx}]"
+                    )
+                else:
+                    a_inputs.extend(["-f", "lavfi", "-t", f"{seg['duration_s']:.4f}", "-i", "anullsrc=r=48000:cl=stereo"])
+                    a_filters.append(f"[{idx}:a]asetpts=PTS-STARTPTS[a{idx}]")
+
+            music_idx = len(segments)
+            a_inputs.extend(["-stream_loop", "-1", "-t", f"{total_duration:.4f}", "-i", str(music_path.resolve())])
+            a_concat = "".join(f"[a{i}]" for i in range(len(segments)))
+            a_filters.append(f"{a_concat}concat=n={len(segments)}:v=0:a=1[clip_a]")
+            a_filters.append("[clip_a]asplit=2[clip_main][clip_sc]")
+            a_filters.append(
+                f"[{music_idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
+                f"atrim=0:{total_duration:.4f},asetpts=PTS-STARTPTS,"
+                f"volume=-10dB,afade=t=in:st=0:d=0.25,afade=t=out:st={fade_out_start:.3f}:d=0.80[mus_raw]"
+            )
+            a_filters.append(
+                "[mus_raw][clip_sc]sidechaincompress=threshold=0.03:ratio=5:attack=25:release=250[mus_duck]"
+            )
+            a_filters.append(
+                f"[clip_main][mus_duck]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,"
+                f"afade=t=in:st=0:d=0.10,afade=t=out:st={fade_out_start:.3f}:d=0.75[aout]"
+            )
+            run_cmd([
+                "ffmpeg", "-hide_banner", "-y",
+                *a_inputs,
+                "-filter_complex", ";".join(a_filters),
+                "-map", "[aout]",
+                "-t", f"{total_duration:.4f}",
+                "-c:a", "pcm_s24le", "-ar", "48000", "-ac", "2",
+                str(raw_mix),
+            ], check=True)
+            mix_mode = "clip_audio_plus_ducked_music"
+        elif music_path and music_path.exists():
+            run_cmd([
+                "ffmpeg", "-hide_banner", "-y",
+                "-stream_loop", "-1", "-t", f"{total_duration:.4f}",
+                "-i", str(music_path.resolve()),
+                "-af", (
+                    f"aresample=48000,aformat=channel_layouts=stereo,"
+                    f"atrim=0:{total_duration:.4f},asetpts=PTS-STARTPTS,"
+                    f"afade=t=in:st=0:d=0.25,afade=t=out:st={fade_out_start:.3f}:d=0.80"
+                ),
+                "-c:a", "pcm_s24le", "-ar", "48000", "-ac", "2",
+                str(raw_mix),
+            ], check=True)
+            mix_mode = "music_bed_only"
+        elif any_clip_audio:
+            a_inputs = []
+            a_filters = []
+            for idx, seg in enumerate(segments):
+                if seg.get("has_audio", False):
+                    a_inputs.extend([
+                        "-ss", f"{seg['source_in_s']:.4f}",
+                        "-t", f"{seg['duration_s']:.4f}",
+                        "-i", seg["media_path"],
+                    ])
+                    a_filters.append(
+                        f"[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
+                        f"atrim=0:{seg['duration_s']:.4f},asetpts=PTS-STARTPTS[a{idx}]"
+                    )
+                else:
+                    a_inputs.extend(["-f", "lavfi", "-t", f"{seg['duration_s']:.4f}", "-i", "anullsrc=r=48000:cl=stereo"])
+                    a_filters.append(f"[{idx}:a]asetpts=PTS-STARTPTS[a{idx}]")
+            a_concat = "".join(f"[a{i}]" for i in range(len(segments)))
+            a_filters.append(
+                f"{a_concat}concat=n={len(segments)}:v=0:a=1,"
+                f"afade=t=in:st=0:d=0.10,afade=t=out:st={fade_out_start:.3f}:d=0.75[aout]"
+            )
+            run_cmd([
+                "ffmpeg", "-hide_banner", "-y",
+                *a_inputs,
+                "-filter_complex", ";".join(a_filters),
+                "-map", "[aout]",
+                "-t", f"{total_duration:.4f}",
+                "-c:a", "pcm_s24le", "-ar", "48000", "-ac", "2",
+                str(raw_mix),
+            ], check=True)
+            mix_mode = "clip_audio_only"
+        else:
+            run_cmd([
+                "ffmpeg", "-hide_banner", "-y",
+                "-f", "lavfi", "-t", f"{total_duration:.4f}",
+                "-i", "anullsrc=r=48000:cl=stereo",
+                "-c:a", "pcm_s24le", str(raw_mix),
+            ], check=True)
+            mix_mode = "silent_track"
+
+        # 3. 2-Pass EBU R128 loudnorm (-14.0 LUFS, TP=-1.8 dBTP headroom for AAC inter-sample peaks, LRA=7.0 LU)
+        tp_target = -2.2
+        lra_target = 7.0
+        _, _, p1_err = run_cmd([
+            "ffmpeg", "-hide_banner", "-y",
+            "-i", str(raw_mix),
+            "-af", f"loudnorm=I={target_lufs:.1f}:TP={tp_target:.1f}:LRA={lra_target:.1f}:print_format=json",
+            "-f", "null", "-",
+        ], check=True)
+        stats = parse_loudnorm_json(p1_err)
+
+        master_audio = tmp_dir / "master_audio.m4a"
+        if stats and stats.get("input_i") not in (None, "-inf"):
+            ln_filter = (
+                f"loudnorm=I={target_lufs:.1f}:TP={tp_target:.1f}:LRA={lra_target:.1f}:"
+                f"measured_I={stats['input_i']}:measured_LRA={stats['input_lra']}:"
+                f"measured_TP={stats['input_tp']}:measured_thresh={stats['input_thresh']}:"
+                f"offset={stats['target_offset']}:linear=true,"
+                f"alimiter=limit=-2.2dB:level=false:attack=5:release=50,"
+                f"aresample=48000"
+            )
+        else:
+            ln_filter = f"loudnorm=I={target_lufs:.1f}:TP={tp_target:.1f}:LRA={lra_target:.1f},alimiter=limit=-2.2dB:level=false:attack=5:release=50,aresample=48000"
+
+        run_cmd([
+            "ffmpeg", "-hide_banner", "-y",
+            "-i", str(raw_mix),
+            "-af", ln_filter,
+            "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-ac", "2",
+            str(master_audio),
+        ], check=True)
+
+        # 4. Mux final broadcast-ready master MP4
+        out_master.parent.mkdir(parents=True, exist_ok=True)
+        run_cmd([
+            "ffmpeg", "-hide_banner", "-y",
+            "-i", str(video_only),
+            "-i", str(master_audio),
+            "-map", "0:v:0", "-map", "1:a:0",
+            "-c:v", "copy", "-c:a", "copy",
+            "-movflags", "+faststart",
+            "-shortest",
+            str(out_master),
+        ], check=True)
+
+        return {
+            "mix_mode": mix_mode,
+            "loudnorm_pass1": stats,
+            "master_path": str(out_master.resolve()),
+        }
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
+def write_audit_markdown(audit_json: Dict[str, Any], out_md: Path) -> None:
+    bt = chr(96)
+    m = audit_json.get("metadata", {})
+    lines = [
+        f"# Master QC Audit: {audit_json.get('file', '')}",
+        "",
+        f"**Overall Verdict:** **{audit_json.get('overall', 'UNKNOWN')}**",
+        "",
+        "## Video & Audio Specs",
+        f"- **Resolution:** {bt}{m.get('width')}x{m.get('height')}{bt} @ {bt}{m.get('fps')} fps{bt} ({'CFR' if m.get('is_cfr') else 'VFR'})",
+        f"- **Duration:** {bt}{m.get('duration_s')} s{bt}",
+        f"- **Video Codec / PixFmt:** {bt}{m.get('codec')} / {m.get('pix_fmt')}{bt}",
+        f"- **Color Tags:** {bt}{m.get('color_space')} / {m.get('color_primaries')} / {m.get('color_transfer')}{bt}",
+        f"- **Audio Present:** {bt}{m.get('has_audio')}{bt}",
+        "",
+        "## Checks",
+        "| Check | Status | Detail |",
+        "|---|---|---|",
+    ]
+    for c in audit_json.get("checks", []):
+        lines.append(f"| {c['check']} | **{c['status']}** | {c['detail']} |")
+    out_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def render_pipeline_markdown(report: Dict[str, Any]) -> str:
+    bt = chr(96)
+    m = report["metrics"]
+    lines = [
+        f"# Video Edit Lab Pipeline Report: {report['project']}",
+        "",
+        f"- **Overall Status:** **{report['overall_status']}**",
+        f"- **Generated (UTC):** {bt}{report['generated_at_utc']}{bt}",
+        f"- **Output Directory:** {bt}{report['out_dir']}{bt}",
+        "",
+        "## Stage Summary",
+        "| Stage | Name | Status | Summary |",
+        "|---:|---|---|---|",
+    ]
+    for s in report["stages"]:
+        lines.append(f"| {s['stage']} | {s['name']} | **{s['status']}** | {s['summary']} |")
+
+    lines.extend([
+        "",
+        "## Key Master Metrics",
+        f"- **Resolution & Frame Rate:** {bt}{m.get('resolution')} @ {m.get('fps')} fps (CFR={m.get('is_cfr')}){bt}",
+        f"- **Duration & Cuts:** {bt}{m.get('duration_s')} s{bt} across {bt}{m.get('segment_count')}{bt} timeline segments",
+        f"- **Integrated Loudness:** {bt}{m.get('integrated_lufs')} LUFS{bt} (target {bt}{report['config']['target_lufs']} LUFS{bt})",
+        f"- **True Peak:** {bt}{m.get('true_peak_dbtp')} dBTP{bt} (ceiling {bt}<= -1.5 dBTP{bt})",
+        f"- **Loudness Range (LRA):** {bt}{m.get('lra_lu')} LU{bt}",
+        f"- **Clipped Samples:** {bt}{m.get('clipped_samples')}{bt}",
+        f"- **Music Track Selected:** {bt}{m.get('music_track')}{bt}",
+        f"- **Originality Check (vs Reference):** {bt}{m.get('originality_status')}{bt} (mean NCC={bt}{m.get('originality_mean_ncc')}{bt})",
+        "",
+        "## Deliverables",
+    ])
+    for label, path_val in report["artifacts"].items():
+        if path_val:
+            lines.append(f"- **{label}:** {bt}{path_val}{bt}")
+    return "\n".join(lines) + "\n"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Single-command Video Edit Lab master studio pipeline orchestrator."
+    )
+    parser.add_argument("--clips", nargs="+", required=True, help="One or more video files or a folder of clips")
+    parser.add_argument("--out-dir", required=True, help="Output folder for all project deliverables")
+    parser.add_argument("--project", help="Project name (default: derived from --out-dir basename)")
+    parser.add_argument("--reference", help="Optional reference video for style extraction and final comparison")
+    parser.add_argument("--music", help="Optional explicit music audio file")
+    parser.add_argument("--sound-catalog", help="Optional JSON sound catalog to auto-import into --library-db if empty")
+    parser.add_argument("--library-db", default=str(DEFAULT_LIBRARY_DB), help=f"Path to asset library DB (default: {DEFAULT_LIBRARY_DB})")
+    parser.add_argument("--lut-preset", default="none", choices=VALID_LUTS, help="Optional 3D .cube LUT preset via build_lut.py (default: none)")
+    parser.add_argument("--title", help="Optional editorial lower-third headline (renders ProRes 4444 alpha overlay)")
+    parser.add_argument("--subtitle", default="", help="Optional editorial lower-third subtitle")
+    parser.add_argument("--aspect", default="16:9", choices=("16:9", "9:16"), help="Output aspect ratio (default: 16:9)")
+    parser.add_argument("--fps", type=float, default=24.0, help="Target CFR frame rate (default: 24)")
+    parser.add_argument("--max-duration", type=float, help="Optional maximum total edit duration in seconds")
+    parser.add_argument("--target-lufs", type=float, default=-14.0, help="Target integrated loudness in LUFS (default: -14.0)")
+    parser.add_argument("--no-whisper", action="store_true", help="Pass --no-whisper to mix_listen_qa.py")
+    args = parser.parse_args()
+
+    if shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None:
+        print("ERROR: ffmpeg and ffprobe must be installed on PATH.", file=sys.stderr)
+        return 1
+
+    scripts_dir = Path(__file__).resolve().parent
+    out_dir = Path(args.out_dir).expanduser().resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    project = args.project or re.sub(r"[^A-Za-z0-9_-]+", "_", out_dir.name).strip("_") or "vel_project"
+    width, height = (1920, 1080) if args.aspect == "16:9" else (1080, 1920)
+    fps = float(args.fps)
+
+    stages: List[Dict[str, Any]] = []
+    artifacts: Dict[str, Optional[str]] = {}
+    hard_fail = False
+
+    print(f"=== VIDEO EDIT LAB MASTER PIPELINE: {project} ===")
+    print(f"Output Dir: {out_dir} | Format: {width}x{height} @ {fps} fps | Target: {args.target_lufs} LUFS")
+
+    # -------------------------------------------------------------------------
+    # STAGE 1: Ingest & Reference Analysis
+    # -------------------------------------------------------------------------
+    print("\n[Stage 1/6] Ingesting clips & analyzing reference...")
+    clip_paths = discover_clips(args.clips)
+    probed_clips = [probe_media(p) for p in clip_paths]
+    print(f"  Discovered {len(probed_clips)} clip(s): " + ", ".join(c["name"] for c in probed_clips))
+
+    ref_report: Optional[Dict[str, Any]] = None
+    target_bpm = 120.0
+    target_asl = 3.0
+    ref_path: Optional[Path] = None
+
+    if args.reference:
+        ref_path = Path(args.reference).expanduser().resolve()
+        if not ref_path.exists():
+            print(f"ERROR: Reference video not found: {ref_path}", file=sys.stderr)
+            return 1
+        ref_json = out_dir / "01_reference_style.json"
+        ref_md = out_dir / "01_reference_style.md"
+        run_cmd([
+            sys.executable, str(scripts_dir / "analyze_reference.py"),
+            "--input", str(ref_path),
+            "--out", str(ref_json),
+            "--md", str(ref_md),
+        ], check=True)
+        ref_report = json.loads(ref_json.read_text(encoding="utf-8"))
+        beats_info = ref_report.get("beats", {})
+        cuts_info = ref_report.get("cuts", {})
+        if beats_info.get("available") and beats_info.get("tempo_bpm"):
+            target_bpm = float(beats_info["tempo_bpm"])
+        if cuts_info.get("avg_shot_length_s"):
+            target_asl = max(1.8, min(4.5, float(cuts_info["avg_shot_length_s"])))
+        artifacts["reference_style_json"] = str(ref_json)
+        artifacts["reference_style_md"] = str(ref_md)
+        s1_summary = (
+            f"Ingested {len(probed_clips)} clips; analyzed {ref_path.name} "
+            f"(BPM={target_bpm:.1f}, target ASL={target_asl:.2f}s)"
+        )
+    else:
+        s1_summary = f"Ingested {len(probed_clips)} clips (default BPM={target_bpm:.1f}, ASL={target_asl:.2f}s)"
+
+    stages.append({"stage": 1, "name": "Ingest & Reference Analysis", "status": "PASS", "summary": s1_summary})
+    print(f"  [PASS] {s1_summary}")
+
+    # -------------------------------------------------------------------------
+    # STAGE 2: Asset Library & Anti-Reuse Music Selection
+    # -------------------------------------------------------------------------
+    print("\n[Stage 2/6] Initializing Asset Library & selecting music bed...")
+    db_path = Path(args.library_db).expanduser().resolve()
+    if not db_path.exists():
+        run_cmd([sys.executable, str(scripts_dir / "asset_library.py"), "--db", str(db_path), "init"], check=True)
+
+    db_data = json.loads(db_path.read_text(encoding="utf-8"))
+    if args.sound_catalog and len(db_data.get("sounds", [])) == 0:
+        cat_path = Path(args.sound_catalog).expanduser().resolve()
+        if cat_path.exists():
+            run_cmd([
+                sys.executable, str(scripts_dir / "asset_library.py"),
+                "--db", str(db_path), "import-sounds", "--catalog", str(cat_path),
+            ], check=True)
+            db_data = json.loads(db_path.read_text(encoding="utf-8"))
+
+    if ref_report and artifacts.get("reference_style_json"):
+        run_cmd([
+            sys.executable, str(scripts_dir / "asset_library.py"),
+            "--db", str(db_path), "add-style",
+            "--from-json", str(artifacts["reference_style_json"]),
+            "--name", f"{project}_ref_style",
+            "--tags", f"pipeline,{args.aspect},{int(round(fps))}fps",
+        ], check=True)
+
+    music_path: Optional[Path] = None
+    music_label = "None"
+    if args.music:
+        mp = Path(args.music).expanduser().resolve()
+        if not mp.exists():
+            print(f"ERROR: Explicit music file not found: {mp}", file=sys.stderr)
+            return 1
+        music_path = mp
+        music_label = f"Explicit: {mp.name}"
+    elif len(db_data.get("sounds", [])) > 0:
+        picked = select_music_from_library(scripts_dir, db_path, target_bpm, project)
+        if picked:
+            music_path = Path(picked["path"]).resolve()
+            music_label = f"{picked['id']} - {picked.get('title', music_path.name)} ({picked.get('bpm', 'N/A')} BPM)"
+
+    artifacts["library_db"] = str(db_path)
+    s2_summary = f"Library has {len(db_data.get('sounds', []))} sounds; music selected: {music_label}"
+    stages.append({"stage": 2, "name": "Asset Library & Music Selection", "status": "PASS", "summary": s2_summary})
+    print(f"  [PASS] {s2_summary}")
+
+    # -------------------------------------------------------------------------
+    # STAGE 3: 3D LUT + Timeline JSON + Editable NLE Interchange
+    # -------------------------------------------------------------------------
+    print("\n[Stage 3/6] Building 3D LUT, timeline plan, and NLE exports (.otio/.fcpxml/.edl)...")
+    lut_path: Optional[Path] = None
+    if args.lut_preset and args.lut_preset != "none":
+        lut_path = out_dir / "02_grade.cube"
+        run_cmd([
+            sys.executable, str(scripts_dir / "build_lut.py"),
+            "--preset", args.lut_preset,
+            "--out", str(lut_path),
+        ], check=True)
+        artifacts["lut_cube"] = str(lut_path)
+
+    shot_len = compute_target_shot_len(target_asl, target_bpm, fps)
+    segments: List[Dict[str, Any]] = []
+    v1_clips: List[Dict[str, Any]] = []
+    a1_clips: List[Dict[str, Any]] = []
+    markers: List[Dict[str, Any]] = [
+        {"name": "Hook_Start", "time_s": 0.0, "color": "GREEN", "comment": "Opening hook frame"},
+    ]
+
+    cursor_s = 0.0
+    max_dur = float(args.max_duration) if args.max_duration else None
+    clip_offsets = {c["path"]: 0.0 for c in probed_clips}
+    clip_idx = 0
+    max_loops = max(len(probed_clips), 24)
+
+    while clip_idx < max_loops:
+        c = probed_clips[clip_idx % len(probed_clips)]
+        avail = max(0.0, c["duration_s"] - 0.08)
+        if avail < 0.8:
+            clip_idx += 1
+            if clip_idx >= len(probed_clips) and not segments:
+                raise RuntimeError("All input clips are shorter than 0.8s.")
+            continue
+
+        seg_dur = min(shot_len, avail)
+        if max_dur is not None:
+            remaining = max_dur - cursor_s
+            if remaining < 1.0:
+                break
+            seg_dur = min(seg_dur, remaining)
+        seg_dur = snap_to_frame(seg_dur, fps)
+
+        src_in = clip_offsets[c["path"]]
+        if src_in + seg_dur > avail:
+            src_in = 0.0
+        clip_offsets[c["path"]] = round(src_in + seg_dur, 4)
+
+        seg_name = f"Shot_{len(segments) + 1:02d}_{Path(c['name']).stem[:24]}"
+        seg_item = {
+            "name": seg_name,
+            "media_path": c["path"],
+            "source_in_s": round(src_in, 4),
+            "duration_s": round(seg_dur, 4),
+            "timeline_in_s": round(cursor_s, 4),
+            "has_audio": c["has_audio"],
+        }
+        segments.append(seg_item)
+        v1_clips.append({k: v for k, v in seg_item.items() if k != "has_audio"})
+        if c["has_audio"]:
+            a1_clips.append({
+                "name": f"Audio_{len(segments):02d}_{Path(c['name']).stem[:20]}",
+                "media_path": c["path"],
+                "source_in_s": round(src_in, 4),
+                "duration_s": round(seg_dur, 4),
+                "timeline_in_s": round(cursor_s, 4),
+            })
+
+        cursor_s = round(cursor_s + seg_dur, 4)
+        clip_idx += 1
+        if max_dur is not None and cursor_s >= max_dur - 0.05:
+            break
+        if max_dur is None and clip_idx >= len(probed_clips):
+            break
+
+        markers.append({
+            "name": f"Beat_Cut_{len(segments):02d}",
+            "time_s": round(cursor_s, 4),
+            "color": "BLUE",
+            "comment": f"Quantized cut ({target_bpm:.1f} BPM grid)",
+        })
+
+    total_duration = round(cursor_s, 4)
+    markers.append({
+        "name": "End_Boundary",
+        "time_s": round(max(0.0, total_duration - 0.5), 4),
+        "color": "GREEN",
+        "comment": "Closing beat / loop tail",
+    })
+
+    lower_third_path: Optional[Path] = None
+    lower_third_start_s = 0.8
+    lower_third_dur_s = round(min(3.2, max(1.8, total_duration - 1.2)), 2)
+
+    v3_clips: List[Dict[str, Any]] = []
+    if args.title:
+        lower_third_path = out_dir / "04_lower_third_alpha.mov"
+        v3_clips.append({
+            "name": "Editorial_Lower_Third_Alpha",
+            "media_path": str(lower_third_path),
+            "source_in_s": 0.0,
+            "duration_s": lower_third_dur_s,
+            "timeline_in_s": lower_third_start_s,
+        })
+
+    a7_clips: List[Dict[str, Any]] = []
+    if music_path:
+        a7_clips.append({
+            "name": f"Music_Bed_{music_path.stem[:24]}",
+            "media_path": str(music_path),
+            "source_in_s": 0.0,
+            "duration_s": total_duration,
+            "timeline_in_s": 0.0,
+        })
+
+    timeline_plan: Dict[str, Any] = {
+        "timeline_name": project,
+        "fps": fps,
+        "width": width,
+        "height": height,
+        "tracks": {
+            "V1_A_ROLL": v1_clips,
+            "V2_B_ROLL": [],
+            "V3_GRAPHICS": v3_clips,
+            "A1_DIALOGUE": a1_clips,
+            "A3_FOLEY_SFX": [],
+            "A5_AMBIENCE": [],
+            "A7_MUSIC": a7_clips,
+        },
+        "markers": markers,
+    }
+
+    timeline_json_path = out_dir / "03_timeline.json"
+    timeline_json_path.write_text(json.dumps(timeline_plan, indent=2), encoding="utf-8")
+
+    nle_tmp = Path(tempfile.mkdtemp(prefix="vel_nle_"))
+    try:
+        run_cmd([
+            sys.executable, str(scripts_dir / "export_otio.py"),
+            "--input", str(timeline_json_path),
+            "--out-dir", str(nle_tmp),
+            "--formats", "otio,fcpxml,edl",
+        ], check=True)
+        base_name = re.sub(r"[^A-Za-z0-9_-]+", "_", project)
+        for ext in ("otio", "fcpxml", "edl"):
+            src = nle_tmp / f"{base_name}.{ext}"
+            dst = out_dir / f"03_timeline.{ext}"
+            if src.exists():
+                shutil.move(str(src), str(dst))
+                artifacts[f"timeline_{ext}"] = str(dst)
+    finally:
+        shutil.rmtree(nle_tmp, ignore_errors=True)
+
+    artifacts["timeline_json"] = str(timeline_json_path)
+    s3_summary = (
+        f"Built {len(segments)}-shot timeline ({total_duration:.2f}s @ {fps}fps), "
+        f"LUT={args.lut_preset}, exported .otio/.fcpxml/.edl"
+    )
+    stages.append({"stage": 3, "name": "3D LUT & NLE Interchange", "status": "PASS", "summary": s3_summary})
+    print(f"  [PASS] {s3_summary}")
+
+    # -------------------------------------------------------------------------
+    # STAGE 4: Alpha Motion Graphics Overlay (Optional)
+    # -------------------------------------------------------------------------
+    print("\n[Stage 4/6] Rendering alpha motion graphics overlay...")
+    if args.title and lower_third_path is not None:
+        html_path = out_dir / "04_lower_third.html"
+        html_content = build_editorial_lower_third_html(
+            title=args.title,
+            subtitle=args.subtitle,
+            duration_s=lower_third_dur_s,
+            width=width,
+            height=height,
+        )
+        html_path.write_text(html_content, encoding="utf-8")
+        run_cmd([
+            sys.executable, str(scripts_dir / "render_motion_alpha.py"),
+            "--html", str(html_path),
+            "--out", str(lower_third_path),
+            "--width", str(width),
+            "--height", str(height),
+            "--fps", str(int(round(fps))),
+            "--duration", f"{lower_third_dur_s:.2f}",
+            "--transparent",
+        ], check=True)
+        artifacts["lower_third_html"] = str(html_path)
+        artifacts["lower_third_alpha_mov"] = str(lower_third_path)
+        s4_summary = f"Rendered ProRes 4444 alpha lower-third ({lower_third_dur_s:.2f}s) for '{args.title}'"
+        stages.append({"stage": 4, "name": "Alpha Motion Graphics", "status": "PASS", "summary": s4_summary})
+        print(f"  [PASS] {s4_summary}")
+    else:
+        s4_summary = "Skipped (--title not provided)"
+        stages.append({"stage": 4, "name": "Alpha Motion Graphics", "status": "SKIP", "summary": s4_summary})
+        print(f"  [SKIP] {s4_summary}")
+
+    # -------------------------------------------------------------------------
+    # STAGE 5: Master Render & 2-Pass -14 LUFS Mastering
+    # -------------------------------------------------------------------------
+    print("\n[Stage 5/6] Rendering graded master & 2-pass EBU R128 mastering...")
+    master_path = out_dir / "05_master.mp4"
+    render_info = render_master(
+        segments=segments,
+        total_duration=total_duration,
+        width=width,
+        height=height,
+        fps=fps,
+        lut_path=lut_path,
+        lower_third_path=lower_third_path,
+        lower_third_start_s=lower_third_start_s,
+        music_path=music_path,
+        target_lufs=float(args.target_lufs),
+        out_master=master_path,
+    )
+    artifacts["master_mp4"] = str(master_path)
+    s5_summary = f"Rendered {master_path.name} ({total_duration:.2f}s, mix={render_info['mix_mode']}, 2-pass loudnorm)"
+    stages.append({"stage": 5, "name": "Master Render & Mastering", "status": "PASS", "summary": s5_summary})
+    print(f"  [PASS] {s5_summary}")
+
+    # -------------------------------------------------------------------------
+    # STAGE 6: Automated Multi-Gate QA & Reference Diff
+    # -------------------------------------------------------------------------
+    print("\n[Stage 6/6] Running automated multi-gate QA & reference diff...")
+    audit_json_path = out_dir / "06_audit_master.json"
+    audit_md_path = out_dir / "06_audit_master.md"
+    audit_sheet_path = out_dir / "06_audit_contact_sheet.jpg"
+    audit_rc, _, _ = run_cmd([
+        sys.executable, str(scripts_dir / "audit_master.py"),
+        "--input", str(master_path),
+        "--sheet", str(audit_sheet_path),
+        "--json", str(audit_json_path),
+        "--target-lufs", f"{args.target_lufs:.1f}",
+        "--max-tp", "-1.5",
+    ])
+    audit_data = json.loads(audit_json_path.read_text(encoding="utf-8")) if audit_json_path.exists() else {"overall": "FAIL"}
+    write_audit_markdown(audit_data, audit_md_path)
+    artifacts["audit_master_json"] = str(audit_json_path)
+    artifacts["audit_master_md"] = str(audit_md_path)
+    artifacts["audit_contact_sheet"] = str(audit_sheet_path)
+
+    mix_json_path = out_dir / "06_mix_listen_qa.json"
+    mix_md_path = out_dir / "06_mix_listen_qa.md"
+    mix_cmd = [
+        sys.executable, str(scripts_dir / "mix_listen_qa.py"),
+        str(master_path),
+        "--target-lufs", f"{args.target_lufs:.1f}",
+        "--max-tp", "-1.5",
+        "--json", str(mix_json_path),
+        "--md", str(mix_md_path),
+    ]
+    if args.no_whisper:
+        mix_cmd.append("--no-whisper")
+    mix_rc, _, _ = run_cmd(mix_cmd)
+    mix_data = json.loads(mix_json_path.read_text(encoding="utf-8")) if mix_json_path.exists() else {"verdict": "FAIL"}
+    artifacts["mix_listen_qa_json"] = str(mix_json_path)
+    artifacts["mix_listen_qa_md"] = str(mix_md_path)
+
+    compare_data: Optional[Dict[str, Any]] = None
+    if ref_path is not None:
+        cmp_sheet = out_dir / "06_compare_sheet.jpg"
+        cmp_json = out_dir / "06_compare_reference.json"
+        cmp_md = out_dir / "06_compare_reference.md"
+        run_cmd([
+            sys.executable, str(scripts_dir / "compare_reference.py"),
+            "--reference", str(ref_path),
+            "--edit", str(master_path),
+            "--out-sheet", str(cmp_sheet),
+            "--json", str(cmp_json),
+            "--md", str(cmp_md),
+        ], check=True)
+        compare_data = json.loads(cmp_json.read_text(encoding="utf-8"))
+        artifacts["compare_sheet_jpg"] = str(cmp_sheet)
+        artifacts["compare_reference_json"] = str(cmp_json)
+        artifacts["compare_reference_md"] = str(cmp_md)
+
+    audit_verdict = audit_data.get("overall", "FAIL")
+    mix_verdict = mix_data.get("verdict", "FAIL")
+    qa_status = "PASS"
+    if audit_rc != 0 or audit_verdict == "FAIL" or mix_rc != 0 or mix_verdict == "FAIL":
+        qa_status = "FAIL"
+        hard_fail = True
+
+    orig_status = compare_data["originality"]["status"] if compare_data else "N/A"
+    orig_ncc = compare_data["originality"]["mean_ncc"] if compare_data else None
+    s6_summary = f"audit_master={audit_verdict}, mix_listen_qa={mix_verdict}, originality={orig_status}"
+    stages.append({"stage": 6, "name": "Multi-Gate QA & Reference Diff", "status": qa_status, "summary": s6_summary})
+    print(f"  [{qa_status}] {s6_summary}")
+
+    # -------------------------------------------------------------------------
+    # Unified Report
+    # -------------------------------------------------------------------------
+    meta_out = audit_data.get("metadata", {})
+    loud_out = mix_data.get("loudness", {})
+    spec_out = mix_data.get("spectrum", {})
+    overall_status = "FAIL" if hard_fail else "PASS"
+
+    report: Dict[str, Any] = {
+        "tool": "video-edit-lab/run_pipeline.py",
+        "project": project,
+        "overall_status": overall_status,
+        "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "out_dir": str(out_dir),
+        "config": {
+            "clips": [str(p) for p in clip_paths],
+            "reference": str(ref_path) if ref_path else None,
+            "aspect": args.aspect,
+            "width": width,
+            "height": height,
+            "fps": fps,
+            "lut_preset": args.lut_preset,
+            "title": args.title,
+            "subtitle": args.subtitle,
+            "max_duration": args.max_duration,
+            "target_lufs": args.target_lufs,
+        },
+        "metrics": {
+            "resolution": f"{meta_out.get('width', width)}x{meta_out.get('height', height)}",
+            "fps": meta_out.get("fps", fps),
+            "is_cfr": meta_out.get("is_cfr", True),
+            "duration_s": meta_out.get("duration_s", total_duration),
+            "segment_count": len(segments),
+            "integrated_lufs": loud_out.get("integrated_lufs"),
+            "true_peak_dbtp": loud_out.get("true_peak_dbtp"),
+            "lra_lu": loud_out.get("lra_lu"),
+            "clipped_samples": spec_out.get("clipped_samples"),
+            "music_track": music_label,
+            "originality_status": orig_status,
+            "originality_mean_ncc": orig_ncc,
+        },
+        "stages": stages,
+        "artifacts": artifacts,
+    }
+
+    report_json_path = out_dir / "pipeline_report.json"
+    report_md_path = out_dir / "pipeline_report.md"
+    artifacts["pipeline_report_json"] = str(report_json_path)
+    artifacts["pipeline_report_md"] = str(report_md_path)
+    report_json_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    report_md_path.write_text(render_pipeline_markdown(report), encoding="utf-8")
+
+    print("\n=== PIPELINE COMPLETE ===")
+    print(f"Overall Status : {overall_status}")
+    print(f"Master MP4     : {master_path}")
+    print(f"Loudness       : {loud_out.get('integrated_lufs')} LUFS | {loud_out.get('true_peak_dbtp')} dBTP | LRA {loud_out.get('lra_lu')} LU | Clips={spec_out.get('clipped_samples')}")
+    print(f"NLE Exports    : 03_timeline.otio, 03_timeline.fcpxml, 03_timeline.edl")
+    print(f"Report         : {report_md_path}")
+
+    return 1 if hard_fail else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

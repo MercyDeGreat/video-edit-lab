@@ -1,6 +1,6 @@
 # Video Edit Lab
 
-**32 tool-agnostic professional video editing skills + 9 executable Python CLI tools + a 115-sound real recorded audio catalog for studio-grade launch films, viral TikTok/Reels, YouTube essays, and X edits.**
+**32 tool-agnostic professional video editing skills + 10 executable Python CLI tools + a 115-sound real recorded audio catalog for studio-grade launch films, viral TikTok/Reels, YouTube essays, and X edits.**
 
 Created by [@MercyDeGreat](https://github.com/MercyDeGreat) (MercyDeGreat).
 
@@ -59,6 +59,7 @@ Video Edit Lab ships 9 deterministic, tested Python CLI scripts in [scripts/](sc
 
 | Script | What it does |
 |---|---|
+| [scripts/run_pipeline.py](scripts/run_pipeline.py) | **Flagship 1-command master orchestrator:** chains reference analysis, persistent anti-reuse music selection, 3D LUT generation, editable `.otio`/`.fcpxml`/`.edl` export, ProRes 4444 alpha lower-thirds, 2-pass `-14 LUFS` mastering, and automated multi-gate QA + reference diff into one run. |
 | [scripts/analyze_reference.py](scripts/analyze_reference.py) | Probes metadata (CFR/VFR), detects shot cuts (PySceneDetect + FFmpeg fallback), extracts BPM/beats and beat-sync alignment (librosa), audits EBU R128 loudness, and recommends the exact beat-sync law (JSON + Markdown). |
 | [scripts/export_otio.py](scripts/export_otio.py) | Compiles JSON edit plans into frame-accurate, 7-track editable NLE timelines (`.otio`, Final Cut/Resolve `.fcpxml` v1.10, CMX 3600 `.edl`) with color-coded editorial markers. |
 | [scripts/rough_cut_paper_edit.py](scripts/rough_cut_paper_edit.py) | Ingests Whisper/WhisperX JSON transcripts or raw clips (FFmpeg `silencedetect`), collapses retakes (`[RETAKE_CUT]`), trims dead air with breath/J-cut padding, and outputs a Paper Edit Markdown, OTIO-ready cut-list JSON, and CMX 3600 `.edl`. |

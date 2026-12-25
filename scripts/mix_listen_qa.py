@@ -233,12 +233,15 @@ def run_whisper_listen_back(
             samples_16k.astype(np.float32),
             word_timestamps=True,
             vad_filter=True,
+            condition_on_previous_text=False,
         )
         words_all: List[Dict[str, Any]] = []
         masked_words: List[Dict[str, Any]] = []
         transcript_parts: List[str] = []
 
         for seg in segments_iter:
+            if float(getattr(seg, "no_speech_prob", 0.0)) >= 0.45 or float(getattr(seg, "avg_logprob", 0.0)) < -1.0:
+                continue
             txt = (seg.text or "").strip()
             if txt:
                 transcript_parts.append(txt)
@@ -256,6 +259,13 @@ def run_whisper_listen_back(
                         masked_words.append(entry)
 
         transcript = " ".join(transcript_parts).strip()
+        # Guard against known Whisper phantom hallucinations on pure instrumental music/SFX beds
+        _norm_tx = re.sub(r"[^a-z\s]", "", transcript.lower()).strip()
+        _phantom_hallucinations = {"thank you", "thanks for watching", "thanks", "you", "bye", "thank you very much"}
+        if not expected_script and len(words_all) <= 4 and _norm_tx in _phantom_hallucinations:
+            words_all = []
+            masked_words = []
+            transcript = ""
         mean_conf = (
             round(sum(w["prob"] for w in words_all) / len(words_all), 3)
             if words_all else None

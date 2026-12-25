@@ -10,6 +10,22 @@ Requires Python 3.10+ and `ffmpeg` / `ffprobe` on `PATH`.
 pip install -r scripts/requirements.txt
 ```
 
+## 0. Single-Command Master Studio Pipeline (`run_pipeline.py`)
+
+Chains all Video Edit Lab CLI tools into a single turnkey production run: probes raw clips, extracts pacing/BPM from an optional reference video, selects an unused BPM-matched music bed from the persistent library (`--exclude-recent 3`), builds an optional 3D `.cube` LUT, exports editable 7-track `.otio`/`.fcpxml`/`.edl` timelines, renders an optional ProRes 4444 alpha editorial lower-third, masters a Rec.709 2-pass `-14.0 LUFS` (`<= -1.5 dBTP`) MP4, and runs `audit_master.py`, `mix_listen_qa.py`, and `compare_reference.py` into a unified `pipeline_report.md`.
+
+```bash
+python3 scripts/run_pipeline.py \
+  --clips showcase/01_3d-ui-camera-choreography-promo.mp4 showcase/03_beat-sync-velocity-hit-frames.mp4 showcase/06_kodak-halation-color-finishing.mp4 \
+  --out-dir out/studio_run \
+  --reference reference.mp4 \
+  --sound-catalog /path/to/sound_library_catalog.json \
+  --lut-preset kodak2383_warm \
+  --title "VIDEO EDIT LAB v6" \
+  --subtitle "ONE-COMMAND STUDIO PIPELINE" \
+  --max-duration 12.0
+```
+
 ## 1. Reference Video Analyzer (`analyze_reference.py`)
 
 Measures resolution, CFR/VFR, shot/cut boundaries (PySceneDetect with FFmpeg scene fallback), BPM/beat grid and beat-sync alignment (librosa), EBU R128 loudness (LUFS, True Peak, LRA), and recommends the exact Video Edit Lab beat-sync law.
