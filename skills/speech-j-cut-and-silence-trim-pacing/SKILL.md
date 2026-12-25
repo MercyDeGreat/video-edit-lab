@@ -1,6 +1,6 @@
 ---
-name: "Speech J-Cut & Silence-Trim Pacing"
-description: "Use when tightening raw spoken footage by removing dead air, applying ~100 ms J-cuts/L-cuts, masking jump cuts with eye-line-locked punch-ins, and mastering crisp voice audio."
+name: Speech J-Cut & Silence-Trim Pacing
+description: Use when tightening raw spoken footage by removing dead air, applying ~100 ms J-cuts/L-cuts, masking jump cuts with eye-line-locked punch-ins, and mastering crisp voice audio.
 ---
 
 # Speech J-Cut & Silence-Trim Pacing

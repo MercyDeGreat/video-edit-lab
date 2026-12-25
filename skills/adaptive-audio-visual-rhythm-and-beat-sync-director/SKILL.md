@@ -1,6 +1,6 @@
 ---
-name: "Adaptive Audio-Visual Rhythm & Beat-Sync Director"
-description: "Use when selecting the exact cut-sync law, pacing curve, and motion rhythm for any edit (music montage, dark-UI promo, talking-head tutorial, beauty reel, or transition pack) and verifying sync lift."
+name: Adaptive Audio-Visual Rhythm & Beat-Sync Director
+description: Use when selecting the exact cut-sync law, pacing curve, and motion rhythm for any edit (music montage, dark-UI promo, talking-head tutorial, beauty reel, or transition pack) and verifying sync lift.
 ---
 
 # Adaptive Audio-Visual Rhythm & Beat-Sync Director

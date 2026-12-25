@@ -1,6 +1,6 @@
 ---
-name: "Emotional Pacing & Comedic Timing"
-description: "Use when editing human stories, vlogs, comedy, or interviews where strategic silence, reaction L-cuts, music drop-outs, and micro-expression timing create real emotion."
+name: Emotional Pacing & Comedic Timing
+description: Use when editing human stories, vlogs, comedy, or interviews where strategic silence, reaction L-cuts, music drop-outs, and micro-expression timing create real emotion.
 ---
 
 ## When to use

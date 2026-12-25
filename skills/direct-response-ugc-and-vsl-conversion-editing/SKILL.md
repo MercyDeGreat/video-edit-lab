@@ -1,6 +1,6 @@
 ---
-name: "Direct-Response UGC & VSL Conversion Editing"
-description: "Use when editing performance ads, UGC creatives, or VSLs designed to drive clicks and conversions with modular hook swaps, negation bursts, social proof, and native pacing."
+name: Direct-Response UGC & VSL Conversion Editing
+description: Use when editing performance ads, UGC creatives, or VSLs designed to drive clicks and conversions with modular hook swaps, negation bursts, social proof, and native pacing.
 ---
 
 ## When to use

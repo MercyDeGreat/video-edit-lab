@@ -1,6 +1,6 @@
 ---
-name: "Style-Matching Recut Analyzer"
-description: "Use when extracting a creator's quantitative editing Style Card (scenes, avg shot length, BPM, captions, hex palette, LUFS) from a reference video and recutting original clips in that matching style."
+name: Style-Matching Recut Analyzer
+description: Use when extracting a creator's quantitative editing Style Card (scenes, avg shot length, BPM, captions, hex palette, LUFS) from a reference video and recutting original clips in that matching style.
 ---
 
 # Style-Matching Recut Analyzer

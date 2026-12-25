@@ -1,6 +1,6 @@
 ---
-name: "Cinematic B-Roll & Product Macro Storytelling"
-description: "Use when assembling visual B-roll sequences and tactile product macro shots using 5-shot coverage, one-axis motion continuity, and narration-locked visual rhythm."
+name: Cinematic B-Roll & Product Macro Storytelling
+description: Use when assembling visual B-roll sequences and tactile product macro shots using 5-shot coverage, one-axis motion continuity, and narration-locked visual rhythm.
 ---
 
 ## When to use

@@ -1,6 +1,6 @@
 ---
-name: "Multi-Format Vertical Reframing & Podcast Clipping"
-description: "Use when turning 16:9 podcasts, interviews, or long-form videos into viral 9:16 Shorts/Reels/TikToks with active-speaker reframing, split layouts, and safe-zone compliance."
+name: Multi-Format Vertical Reframing & Podcast Clipping
+description: Use when turning 16:9 podcasts, interviews, webinars, or horizontal YouTube episodes into viral 9:16 vertical clips using active-speaker reframing, 2-up vertical split screens, clean creator captions, and strict TikTok/Reels/Shorts UI safe-zone discipline.
 ---
 
 ## When to use
@@ -17,12 +17,14 @@ Use this skill when repurposing horizontal `16:9` podcasts, interviews, webinars
 - **Active-Speaker Reframing (Crisp Cuts Over Jittery Auto-Pan):**
   - **1-Person Framing:** Crop `16:9` (`3840x2160` preferred so 4K retains full 1080p sharpness when scaled `~178%`) centered horizontally on the speaker's nose/eyes, placing the **eye-line at `28%–35%` from the top edge** (rule of thirds).
   - **2-Person Conversation:** Do NOT use nauseating auto-pan camera tracking that whips left/right on every 'yeah/uh-huh'. Instead, use **hard camera-switch cuts** between Speaker A (`9:16` crop), Speaker B (`9:16` crop), and a **Stacked 50/50 Vertical Split-Screen** during rapid back-and-forth banter or key reactions.
-- **Platform UI Safe-Zone Architecture (`1080x1920`):**
+- **Platform UI Safe-Zone Architecture & Real Creator Captions (`1080x1920`):**
   - Keep all faces, captions, and visual focal points strictly outside platform UI overlays:
     - **Top exclusion:** `0–14%` (`0–270 px`) — status bar, Following/For You tabs.
     - **Bottom exclusion:** `76–100%` (`1460–1920 px`) — username, caption text, audio ticker.
     - **Right-edge exclusion:** `82–100%` (`885–1080 px`) from `45%–85%` height — Like/Comment/Bookmark/Share icons.
-  - Ideal caption anchor band: **`62%–72%` from top** (`Y = 1190–1380 px`), centered horizontally with `80 px` left/right padding.
+  - **Single-speaker caption anchor band:** **`66%–70%` from top** (`Y = 1265–1345 px`), centered horizontally with `80 px` left/right padding.
+  - **50/50 Split-Screen Caption Seam Rule:** During a stacked 50/50 vertical split-screen, move captions onto the **center horizontal divider seam (`Y = 870–1050 px`)** instead of single-speaker height, so neither Speaker A's chin nor Speaker B's face is obstructed.
+  - **Zero AI-Slop Caption Styling:** Use clean `Montserrat ExtraBold` or `Inter Bold` (`76–92 px`, 2–4 words per chunk) with a soft multi-pass drop shadow and **no opaque dark pill boxes, neon green badges, or pastel face-blocking name blocks**.
 - **Pacing & Visual B-Roll Injection:**
   - Tighten podcast dead air (`>0.3s` pauses, 'um/like', crosstalk filler) by `15–25%` while keeping natural laughter and reactions.
   - Inject 1–2 relevant B-roll cutaways, headline cards, or stat visuals inside the middle `15–40s` so the clip doesn't feel like a lazy unedited podcast rip.
@@ -33,16 +35,16 @@ Use this skill when repurposing horizontal `16:9` podcasts, interviews, webinars
 - **Zero 'As I was saying earlier...' openers:** Trim ruthlessly until word 1 makes total sense to a cold stranger scrolling a feed.
 
 ## Common Mistakes to Avoid
-- Placing captions at `85%` height where TikTok/Reels descriptions completely cover them.
+- Placing captions at `85%` height where TikTok/Reels descriptions completely cover them, or leaving single-speaker caption coordinates on during a 50/50 split-screen where they cover Speaker B's face.
 - Leaving robotic AI auto-reframe enabled so the frame jitters back and forth on head nods.
-- Exporting a 16:9 letterboxed video with huge black bars top and bottom on vertical platforms.
-- Cutting off the speaker's chin or forehead on close crops.
+- Exporting a 16:9 letterboxed video with huge black bars top and bottom on vertical platforms, or concatenating cropped single-speaker clips with `vstack` split-screens without normalizing SAR (`setsar=1`).
+- Putting opaque dark pill boxes or neon badges behind podcast captions.
 
 ## Output Format
 1. **Clip Extraction & Reframe Sheet:** `Clip Timecode | Layout Mode (Single-A / Single-B / 50-50 Split / B-Roll) | Crop Anchor (X, Y) | Eye-Line % | Caption Band | Visual Reset`.
-2. **CapCut / Premiere / Resolve / ffmpeg Recipe:** Exact `1080x1920` crop math (`crop=trunc(ih*9/16/2)*2:ih:x:0,scale=1080:1920`), 50/50 split-screen coordinates, safe-zone overlay check, and `-14 LUFS` voice master.
+2. **CapCut / Premiere / Resolve / ffmpeg Recipe:** Exact `1080x1920` crop math (`crop=trunc(ih*9/16/2)*2:ih:x:0,scale=1080:1920,setsar=1`), 50/50 split-screen coordinates (`Y = 870–1050 px` caption seam), soft-shadow clean caption styling, and `-14 LUFS` voice master.
 3. **Pre-Flight Checklist:**
    - [ ] Clip stands 100% on its own with zero required episode context.
    - [ ] Speaker eye-line sits consistently at `28%–35%` from top.
-   - [ ] Zero captions, faces, or callouts collide with TikTok/Reels/Shorts UI overlays.
-   - [ ] Hard cuts or 50/50 splits used for banter instead of jittery auto-pan.
+   - [ ] Zero captions, faces, or callouts collide with TikTok/Reels/Shorts UI overlays or Speaker B's face in 50/50 splits.
+   - [ ] Zero dark caption pill boxes or neon badges; `setsar=1` applied before concatenation.

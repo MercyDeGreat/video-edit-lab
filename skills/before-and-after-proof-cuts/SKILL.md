@@ -1,6 +1,6 @@
 ---
-name: "Before-and-After Proof Cuts"
-description: "Use when building raw-vs-edited, workflow speed, or visual transformation comparisons to prove results quickly and boost early retention."
+name: Before-and-After Proof Cuts
+description: Use when building raw-vs-edited, workflow speed, or visual transformation comparisons to prove results quickly and boost early retention.
 ---
 
 # Before-and-After Proof Cuts
