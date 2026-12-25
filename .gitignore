@@ -20,6 +20,7 @@ Desktop.ini
 
 # Media renders and scratch output
 *.mp4
+!showcase/*.mp4
 *.mov
 *.wav
 renders/
