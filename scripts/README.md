@@ -1,6 +1,6 @@
 # Video Edit Lab: Executable CLI Scripts Toolkit
 
-Five deterministic Python CLI tools built by Video Edit Lab (`@MercyDeGreat`) to pair the 32 editorial skills with real, repeatable post-production execution: reference analysis, editable NLE timeline interchange, transcript rough cuts, automated post-render QC, and 33x33x33 `.cube` 3D LUT generation.
+Nine deterministic Python CLI tools built by Video Edit Lab (`@MercyDeGreat`) to pair the 32 editorial skills with real, repeatable post-production execution: reference analysis, editable NLE timeline interchange, transcript rough cuts, automated post-render QC, 33x33x33 `.cube` 3D LUT generation, virtual-clock ProRes 4444 alpha motion rendering, final-mix speech listen-back QA, side-by-side reference comparison, and persistent asset/style library management.
 
 ## Setup
 
@@ -16,7 +16,7 @@ Measures resolution, CFR/VFR, shot/cut boundaries (PySceneDetect with FFmpeg sce
 
 ```bash
 python3 scripts/analyze_reference.py \
-  --input showcase/03_beat-sync-velocity-hit-frames.mp4 \
+  --input showcase/01_3d-ui-camera-choreography-promo.mp4 \
   --out out/ref_report.json \
   --md out/ref_report.md
 ```
@@ -66,4 +66,50 @@ python3 scripts/build_lut.py \
   --size 33 \
   --out out/kodak2383_warm.cube \
   --test-ramp out/kodak2383_warm_qa.png
+```
+
+## 6. Deterministic Virtual-Clock Motion Renderer (`render_motion_alpha.py`)
+
+Renders HTML/CSS/SVG/JS motion graphics frame-by-frame under a frozen browser clock (`Date.now`, `performance.now`, `requestAnimationFrame`, Web Animations API) using Playwright + Chromium so zero frames ever drop. Outputs true-alpha ProRes 4444 (`.mov`, `prores_ks -profile:v 4`) or clean H.264 (`.mp4`).
+
+```bash
+python3 scripts/render_motion_alpha.py \
+  --demo --width 1920 --height 1080 --fps 24 --duration 2.5 \
+  --out out/editorial_lower_third.mov
+```
+
+## 7. Final-Mix Speech Listen-Back & Loudness QA (`mix_listen_qa.py`)
+
+Audits rendered video/audio mixes for EBU R128 broadcast loudness (LUFS, True Peak, LRA), speech-band (300 to 3400 Hz) vs rumble (<150 Hz) and harshness (>6000 Hz) balance, digital clipping, silence gaps, and runs a local `faster-whisper` listen-back pass to catch music/SFX masking dialogue and compute optional script WER.
+
+```bash
+python3 scripts/mix_listen_qa.py \
+  showcase/08_talking-head-jcut-clean-captions.mp4 \
+  --target-lufs -14.0 --max-tp -1.0 \
+  --json out/listen_qa.json --md out/listen_qa.md
+```
+
+## 8. Reference vs Edit Visual & Pacing Comparator (`compare_reference.py`)
+
+Extracts N evenly spaced relative frames (10% to 90%) from a reference video and your edit, renders a labeled dark-mode side-by-side contact sheet JPEG (Left = REFERENCE, Right = EDIT), compares duration, resolution/fps, cuts/ASL, luma/contrast/saturation, and LUFS/True Peak/LRA, and runs an Originality Check (normalized cross-correlation + dHash) to verify techniques were remixed rather than copied.
+
+```bash
+python3 scripts/compare_reference.py \
+  --reference reference.mp4 \
+  --edit showcase/craft_in_motion_16x9.mp4 \
+  --out-sheet out/compare_sheet.jpg \
+  --json out/compare_report.json --md out/compare_report.md
+```
+
+## 9. Persistent Style Card & Sound Library Manager (`asset_library.py`)
+
+Maintains a cross-project JSON database (default `~/.video-edit-lab/library.json`) storing imported real sounds from `sound_library_catalog.json`, extracted Style Cards from `analyze_reference.py`, and project usage history so `search --exclude-recent N` enforces the zero-single-track-reuse rule.
+
+```bash
+python3 scripts/asset_library.py init
+python3 scripts/asset_library.py import-sounds --catalog docs/sound_library_catalog.md
+python3 scripts/asset_library.py add-style --from-json out/ref_report.json --name "Dark UI Promo"
+python3 scripts/asset_library.py search --family music --bpm-min 90 --bpm-max 135 --exclude-recent 3
+python3 scripts/asset_library.py mark-used --id M01 --project "launch_film_v1"
+python3 scripts/asset_library.py stats
 ```

@@ -1,6 +1,6 @@
 # Video Edit Lab
 
-**32 tool-agnostic professional video editing skills + 5 executable Python CLI tools + a 115-sound real recorded audio catalog for studio-grade launch films, viral TikTok/Reels, YouTube essays, and X edits.**
+**32 tool-agnostic professional video editing skills + 9 executable Python CLI tools + a 115-sound real recorded audio catalog for studio-grade launch films, viral TikTok/Reels, YouTube essays, and X edits.**
 
 Created by [@MercyDeGreat](https://github.com/MercyDeGreat) (MercyDeGreat).
 
@@ -53,9 +53,9 @@ All 32 skills work with:
 
 Recipes name the technique and its numbers (frames, milliseconds, spring physics, LUFS, crop math). Translate them to the equivalent control in whichever editor you use.
 
-## Executable Python CLI Toolkit (`scripts/`, New in v4)
+## Executable Python CLI Toolkit (`scripts/`, Upgraded in v5)
 
-Video Edit Lab ships 5 deterministic, tested Python CLI scripts in [scripts/](scripts/README.md) so anyone cloning this repo gets both the editorial brain and runnable post-production code:
+Video Edit Lab ships 9 deterministic, tested Python CLI scripts in [scripts/](scripts/README.md) so anyone cloning this repo gets both the editorial brain and runnable post-production code:
 
 | Script | What it does |
 |---|---|
@@ -64,6 +64,10 @@ Video Edit Lab ships 5 deterministic, tested Python CLI scripts in [scripts/](sc
 | [scripts/rough_cut_paper_edit.py](scripts/rough_cut_paper_edit.py) | Ingests Whisper/WhisperX JSON transcripts or raw clips (FFmpeg `silencedetect`), collapses retakes (`[RETAKE_CUT]`), trims dead air with breath/J-cut padding, and outputs a Paper Edit Markdown, OTIO-ready cut-list JSON, and CMX 3600 `.edl`. |
 | [scripts/audit_master.py](scripts/audit_master.py) | Automated Post-Render QC Gate: verifies `yuv420p`, CFR lock, Rec.709 tags, black/freeze frames, and EBU R128 loudness (`-14.0 LUFS`, `<= -1.5 dBTP`), generates a labeled 12-frame QA contact sheet, and returns PASS/WARN/FAIL. |
 | [scripts/build_lut.py](scripts/build_lut.py) | Builds industry-standard `33x33x33` (`35,937` RGB triplets) `.cube` 3D LUTs (`kodak2383_warm`, `dark_minimal_ui`, `vox_editorial`, `log_to_rec709_clean`) and runs an automatic FFmpeg `lut3d` tetrahedral QA ramp check. |
+| [scripts/render_motion_alpha.py](scripts/render_motion_alpha.py) | Deterministic virtual-clock HTML/CSS/SVG/JS motion graphics renderer (Playwright + FFmpeg) outputting true-alpha ProRes 4444 `.mov` or H.264 `.mp4` with zero dropped frames. |
+| [scripts/mix_listen_qa.py](scripts/mix_listen_qa.py) | Final-mix speech intelligibility and broadcast loudness QA: EBU R128 audit, 300 to 3400 Hz speech-band vs rumble spectral balance, clipping/silence checks, and local Whisper listen-back WER/masking detection. |
+| [scripts/compare_reference.py](scripts/compare_reference.py) | Side-by-side reference vs edit contact sheet JPEG, quantitative pacing/luma/loudness delta table, and NCC/dHash Originality Check. |
+| [scripts/asset_library.py](scripts/asset_library.py) | Persistent cross-project JSON library for Style Cards and the 115-sound catalog with `--exclude-recent N` tracking to enforce zero single-track reuse. |
 
 See [scripts/README.md](scripts/README.md) for copy-paste CLI commands and [scripts/requirements.txt](scripts/requirements.txt) for dependencies.
 
@@ -173,7 +177,11 @@ video-edit-lab/
 │   ├── export_otio.py
 │   ├── rough_cut_paper_edit.py
 │   ├── audit_master.py
-│   └── build_lut.py
+│   ├── build_lut.py
+│   ├── render_motion_alpha.py
+│   ├── mix_listen_qa.py
+│   ├── compare_reference.py
+│   └── asset_library.py
 ├── showcase/
 │   ├── craft_in_motion_16x9.mp4
 │   ├── craft_in_motion_9x16.mp4

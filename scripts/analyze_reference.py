@@ -398,3 +398,24 @@ def main() -> int:
     md_text = render_markdown(report)
     if args.md:
         out_md = Path(args.md)
+        out_md.parent.mkdir(parents=True, exist_ok=True)
+        out_md.write_text(md_text, encoding="utf-8")
+
+    v = metadata["video"]
+    bpm_val = beats.get("tempo_bpm", "N/A")
+    print(
+        f"OK: {input_path.name} | {v['width']}x{v['height']} @ "
+        f"{v['fps']:.2f} fps ({'CFR' if v['is_cfr'] else 'VFR'}) | "
+        f"{cuts['total_cuts']} cuts | "
+        f"BPM={bpm_val} | "
+        f"{loudness['integrated_lufs']} LUFS / {loudness['true_peak_dbtp']} dBTP | "
+        f"Law: {recommendation['sync_law']}"
+    )
+    print(f"JSON: {out_json}")
+    if args.md:
+        print(f"MD:   {args.md}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
