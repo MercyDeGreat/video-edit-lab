@@ -6,7 +6,7 @@ description: Use when building raw-vs-edited, workflow speed, or visual transfor
 # Before-and-After Proof Cuts
 
 ## When to use
-Use whenever a video demonstrates a transformation—raw vs. edited footage, slow manual workflow vs. fast AI/automated workflow, ungraded vs. graded look, or problem vs. result—especially in the first 10 seconds or at a major payoff beat.
+Use whenever a video demonstrates a transformation, raw vs. edited footage, slow manual workflow vs. fast AI/automated workflow, ungraded vs. graded look, or problem vs. result, especially in the first 10 seconds or at a major payoff beat.
 
 ## Technique Families
 - Before/After Proof & Contrast Cuts
@@ -15,7 +15,7 @@ Use whenever a video demonstrates a transformation—raw vs. edited footage, slo
 
 ## Key Techniques
 1. **Pacing & Timing:**
-   - Show the **"Before" (raw/pain)** state for **1.0–2.5 seconds**—just long enough to register the flaw (flat audio, dead air, cluttered timeline, ungraded footage)—then snap directly into the **"After" (polished/fast)** state for **2.5–4.0 seconds**.
+   - Show the **"Before" (raw/pain)** state for **1.0–2.5 seconds**, just long enough to register the flaw (flat audio, dead air, cluttered timeline, ungraded footage), then snap directly into the **"After" (polished/fast)** state for **2.5–4.0 seconds**.
    - Place the transformation cut on a crisp musical downbeat or a short 100–180 ms whoosh/snap pickup.
 2. **Visual Framing (3 Proven Layouts):**
    - **Hard-cut toggle:** Full-frame `RAW` badge (muted red/gray pill) hard-cutting to full-frame `EDITED` badge (clean green/white pill) on the exact same spoken sentence.
@@ -29,7 +29,7 @@ Use whenever a video demonstrates a transformation—raw vs. edited footage, slo
    - State the claim ("I turned 12 minutes of raw footage into a 1-minute edit on my phone") -> Instant Before/After proof -> Break down how it was done.
 
 ## Retention Rules
-- Always prove the result **before** teaching step 1—early proof earns watch time for the rest of the tutorial.
+- Always prove the result **before** teaching step 1, early proof earns watch time for the rest of the tutorial.
 - Never fake or exaggerate the "Before" clip; authentic contrast builds trust and shares.
 - Keep labels minimal (1–3 words + metric); let the visual and audio jump speak for itself.
 

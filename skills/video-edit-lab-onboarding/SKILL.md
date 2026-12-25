@@ -16,4 +16,4 @@ Once they answer:
 - Set up a fresh living technique-families library folder so every reference video studied adds measurable patterns to their personal playbook.
 - Route directly into the matching Video Edit Lab skills:
   - **Reference links:** Download, pull frames, measure cuts/ASL, LUFS/LRA, BPM, and beat-sync lift over chance, write a shot-by-shot breakdown, and generate a reusable Style Card.
-  - **Raw footage or brief:** Pick the exact sync law from the Audio-to-Sync Matrix, engineer a 3-layer opening hook, apply the matching craft skills (pacing, overlays, sound design, color, loops), and run the **Visual Storyboard Pre-Render QA Gate** before final export—always mastering to `-14 LUFS` (`<= -1.0 dBTP`) with zero AI/stock slop.
+  - **Raw footage or brief:** Pick the exact sync law from the Audio-to-Sync Matrix, engineer a 3-layer opening hook, apply the matching craft skills (pacing, overlays, sound design, color, loops), and run the **Visual Storyboard Pre-Render QA Gate** before final export, always mastering to `-14 LUFS` (`<= -1.0 dBTP`) with zero AI/stock slop.

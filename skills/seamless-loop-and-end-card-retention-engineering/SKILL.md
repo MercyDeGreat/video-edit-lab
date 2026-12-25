@@ -7,10 +7,10 @@ description: Use when engineering endings that push short-form average view dura
 Use this skill on the final `3–10 seconds` of any short-form reel (TikTok, Reels, Shorts, X) to engineer invisible replays (>100% AVD), or on the final `8–15 seconds` of long-form YouTube videos and brand films to prevent outro drop-off and preserve musical polish.
 
 ## Technique Families
-- **F-SEAMLESS-LOOP** — Engineering the final frame and spoken clause so the ending flows invisibly straight back into frame 0.
-- **F-BRANDED-FADE-OUTRO** — Carrying music continuously underneath the final title/logo with a smooth fade or low-pass sweep instead of cutting to dead silence.
-- **F-8TH-BURST-OUTRO** — Rapid 8th-note visual summary burst launching cleanly back into frame 0.
-- **F-BRAND-PAYOFF** — Turning the final lyric or punchline directly into the brand reveal.
+- **F-SEAMLESS-LOOP**, Engineering the final frame and spoken clause so the ending flows invisibly straight back into frame 0.
+- **F-BRANDED-FADE-OUTRO**, Carrying music continuously underneath the final title/logo with a smooth fade or low-pass sweep instead of cutting to dead silence.
+- **F-8TH-BURST-OUTRO**, Rapid 8th-note visual summary burst launching cleanly back into frame 0.
+- **F-BRAND-PAYOFF**, Turning the final lyric or punchline directly into the brand reveal.
 
 ## Key Techniques
 - **The Seamless Sentence Loop (Short-Form Speech):**
@@ -18,7 +18,7 @@ Use this skill on the final `3–10 seconds` of any short-form reel (TikTok, Ree
   - Trim the final audio frame **0–2 frames after the last consonant** with zero trailing pause, and apply a tiny `15–25 ms` micro-fade at both `00:00.00` and the final frame so there is zero digital click when the platform loops.
 - **Visual Bookend Matching (Frame N -> Frame 0):**
   - Match the outgoing camera movement, lighting, and subject position on the last `6–10 frames` to frame 0 (e.g., hand wiping across lens at the end -> hand pulling away from lens at frame 0; or whip-pan right out -> whip-pan right in).
-  - Check the loop by duplicating the exported clip back-to-back on the timeline (`Clip + Clip`) and watching the seam at 100% speed—if you blink and miss the restart, the loop is locked.
+  - Check the loop by duplicating the exported clip back-to-back on the timeline (`Clip + Clip`) and watching the seam at 100% speed, if you blink and miss the restart, the loop is locked.
 - **Musical Bar-Line Looping:**
   - Cut the end of the timeline on an exact **4-bar or 8-bar downbeat boundary** (matching the intro's musical key and tempo). Place a `30–60 ms` crossfade tail from the last beat tucked subtly underneath frame 0 so the groove restarts seamlessly.
 - **Cinematic & Branded End-Card Audio Carry (Never Hard-Cut Music):**

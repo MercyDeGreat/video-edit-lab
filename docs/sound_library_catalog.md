@@ -1,17 +1,17 @@
-# Video Edit Lab — 100+ Real Sound Library Catalog
+# Video Edit Lab, 100+ Real Sound Library Catalog
 
-Curated by **@MercyDeGreat / Video Edit Lab** — **115 verified, human-recorded, license-safe audio files** across 8 production categories. Zero synthesized sine/numpy slop, zero cartoon/game cliches, zero duplicates, zero silent/corrupt files.
+Curated by **@MercyDeGreat / Video Edit Lab**, **115 verified, human-recorded, license-safe audio files** across 8 production categories. Zero synthesized sine/numpy slop, zero cartoon/game cliches, zero duplicates, zero silent/corrupt files.
 
 ## Verification Summary
 - **Total Verified Unique Sounds:** 115 (SHA-256 deduplicated: 0 duplicates, 0 rejected)
 - **Formats:** 90 uncompressed studio WAV, 22 full-length MP3, 3 OGG Vorbis (344.0 MB total)
 - **Audio Bounds:** Duration `0.219s – 1200.001s`, Loudness `-43.2 – -7.4 LUFS` (verified via `ffprobe` + `ffmpeg ebur128=peak=true` + `librosa` BPM)
 - **Sources & Licenses:**
-  - **Mixkit Free License** (111 files — studio-recorded music beds & foley; royalty-free for commercial and non-commercial video projects, no attribution required)
-  - **Wikimedia Commons CC0 Public Domain** (2 files — `ui_14_ibm_m2_mechanical_keyboard.ogg`, `amb_01_cafe_murmur_cc0.ogg`)
-  - **Wikimedia Commons CC BY-SA 4.0** (2 files — `amb_12_waterfall_birds_ccbysa.wav`, `foley_01_espresso_coffee_machine.ogg`)
+  - **Mixkit Free License** (111 files, studio-recorded music beds & foley; royalty-free for commercial and non-commercial video projects, no attribution required)
+  - **Wikimedia Commons CC0 Public Domain** (2 files, `ui_14_ibm_m2_mechanical_keyboard.ogg`, `amb_01_cafe_murmur_cc0.ogg`)
+  - **Wikimedia Commons CC BY-SA 4.0** (2 files, `amb_12_waterfall_birds_ccbysa.wav`, `foley_01_espresso_coffee_machine.ogg`)
 
-## Sound-Matching Cheat Sheet — 8 Major v3 Before-and-After Videos
+## Sound-Matching Cheat Sheet, 8 Major v3 Before-and-After Videos
 
 Each showcase video receives its **own distinct music bed** (zero track reuse across all 8 videos) plus 4–6 matched real foley layers from this library:
 
@@ -30,26 +30,26 @@ Each showcase video receives its **own distinct music bed** (zero track reuse ac
 
 | ID | Filename | Title / Artist | BPM | Dur | LUFS | Peak | License | Best Use Case |
 |---|---|---|---:|---:|---:|---:|---|---|
-| `M01` | `music_01_dark_minimal_deep_urban.mp3` | Deep Urban — Eugenio Mininni (Mixkit) | 123 | 288.731s | -9.4 | 3.2 | Mixkit Free License | Linear/Apple dark UI product launch promos and 3D camera rigs |
-| `M02` | `music_02_dark_minimal_techno_01.mp3` | Minimal Techno 01 — Alejandro Magana (Mixkit) | 129.2 | 123.69s | -7.4 | 1.4 | Mixkit Free License | Minimalist SaaS UI demos, screen-recording choreography |
-| `M03` | `music_03_dark_minimal_emotion.mp3` | Minimal Emotion — Alejandro Magana (Mixkit) | 129.2 | 120.085s | -10 | 0.8 | Mixkit Free License | Sleek software storytelling, dark-mode feature reveals |
-| `M04` | `music_04_lofi_sleepy_cat.mp3` | Sleepy Cat — Alejandro Magana (Mixkit) | 68 | 119.16s | -11.1 | 0.2 | Mixkit Free License | Talking-head tutorials, J-cut speech edits, YouTube explainers |
-| `M05` | `music_05_lofi_sweet_september.mp3` | Sweet September — Arulo (Mixkit) | 152 | 98.743s | -13 | 0.8 | Mixkit Free License | Creator vlogs, relaxed talking-head retention edits |
-| `M06` | `music_06_lofi_just_chill.mp3` | Just Chill — Ahjay Stelino (Mixkit) | 184.6 | 124.787s | -14.9 | -0.1 | Mixkit Free License | Long-form YouTube essay beds, podcast clips, commentary |
-| `M07` | `music_07_hiphop_02.mp3` | Hip Hop 02 — Lily J (Mixkit) | 198.8 | 115.017s | -11.9 | 1 | Mixkit Free License | Beat-sync velocity edits, street B-roll, fashion reels |
-| `M08` | `music_08_hiphop_cbpd.mp3` | C.B.P.D — Arulo (Mixkit) | 143.6 | 99.37s | -13.3 | 0 | Mixkit Free License | High-energy speed-ramp montages and hit-frame action edits |
-| `M09` | `music_09_hiphop_need_for_speed.mp3` | Need for Speed — Arulo (Mixkit) | 92.3 | 97.829s | -14.2 | 0.6 | Mixkit Free License | Whip-pan match-on-action reels, sports/car velocity cuts |
-| `M10` | `music_10_trap_chill_trap.mp3` | Chill Trap — Arulo (Mixkit) | 136 | 159.164s | -14.5 | -0.8 | Mixkit Free License | Viral 3-second hooks, stylized creator B-roll reels |
-| `M11` | `music_11_doc_discover.mp3` | Discover — Eugenio Mininni (Mixkit) | 112.3 | 144.039s | -14.2 | -0.9 | Mixkit Free License | Vox/Johnny Harris paper collage explainers and map animations |
-| `M12` | `music_12_doc_echoes.mp3` | Echoes — Andrew Ev (Mixkit) | 184.6 | 226.299s | -17.6 | -1 | Mixkit Free License | Investigative storytelling, data/chart reveals, deep dives |
-| `M13` | `music_13_doc_sun_and_daughter.mp3` | Sun and His Daughter — Eugenio Mininni (Mixkit) | 184.6 | 167.811s | -10.9 | -0.2 | Mixkit Free License | Human-story documentaries, emotional pacing, narrative arcs |
-| `M14` | `music_14_perc_driving_ambition.mp3` | Driving Ambition — Ahjay Stelino (Mixkit) | 99.4 | 102.191s | -11 | 0.2 | Mixkit Free License | Apple Don't-Blink kinetic typography and rapid beat flips |
-| `M15` | `music_15_perc_gimme_that_groove.mp3` | Gimme That Groove! — Michael Ramir C. (Mixkit) | 112.3 | 88.424s | -14.5 | 1.1 | Mixkit Free License | Depth-masked kinetic type, snappy brand sizzle reels |
-| `M16` | `music_16_perc_epical_drums_01.mp3` | Epical Drums 01 — Grigoriy Nuzhny (Mixkit) | 143.6 | 105.979s | -16.7 | -0.3 | Mixkit Free License | High-impact rhythm montages, percussive title sequences |
-| `M17` | `music_17_acoustic_beautiful_dream.mp3` | Beautiful Dream — Diego Nava (Mixkit) | 69.8 | 97.019s | -12.1 | -0.1 | Mixkit Free License | Coffee/lifestyle product macro B-roll, analog film lookbooks |
-| `M18` | `music_18_acoustic_coffee_or_tea.mp3` | Coffee or Tea — Michael Ramir C. (Mixkit) | 103.4 | 124.865s | -16.8 | 0.1 | Mixkit Free License | Direct-response UGC product demos, artisan beverage B-roll |
-| `M19` | `music_19_cinema_silent_descent.mp3` | Silent Descent — Eugenio Mininni (Mixkit) | 136 | 160.418s | -13.3 | -0.1 | Mixkit Free License | Kodak Vision3 color-grade showcases, dramatic filmic scenes |
-| `M20` | `music_20_cinema_vastness.mp3` | Vastness — Andrew Ev (Mixkit) | 58.7 | 229.851s | -13.5 | -0.3 | Mixkit Free License | 4-stem cinematic sound design showcases, nature/architecture reels |
+| `M01` | `music_01_dark_minimal_deep_urban.mp3` | Deep Urban, Eugenio Mininni (Mixkit) | 123 | 288.731s | -9.4 | 3.2 | Mixkit Free License | Linear/Apple dark UI product launch promos and 3D camera rigs |
+| `M02` | `music_02_dark_minimal_techno_01.mp3` | Minimal Techno 01, Alejandro Magana (Mixkit) | 129.2 | 123.69s | -7.4 | 1.4 | Mixkit Free License | Minimalist SaaS UI demos, screen-recording choreography |
+| `M03` | `music_03_dark_minimal_emotion.mp3` | Minimal Emotion, Alejandro Magana (Mixkit) | 129.2 | 120.085s | -10 | 0.8 | Mixkit Free License | Sleek software storytelling, dark-mode feature reveals |
+| `M04` | `music_04_lofi_sleepy_cat.mp3` | Sleepy Cat, Alejandro Magana (Mixkit) | 68 | 119.16s | -11.1 | 0.2 | Mixkit Free License | Talking-head tutorials, J-cut speech edits, YouTube explainers |
+| `M05` | `music_05_lofi_sweet_september.mp3` | Sweet September, Arulo (Mixkit) | 152 | 98.743s | -13 | 0.8 | Mixkit Free License | Creator vlogs, relaxed talking-head retention edits |
+| `M06` | `music_06_lofi_just_chill.mp3` | Just Chill, Ahjay Stelino (Mixkit) | 184.6 | 124.787s | -14.9 | -0.1 | Mixkit Free License | Long-form YouTube essay beds, podcast clips, commentary |
+| `M07` | `music_07_hiphop_02.mp3` | Hip Hop 02, Lily J (Mixkit) | 198.8 | 115.017s | -11.9 | 1 | Mixkit Free License | Beat-sync velocity edits, street B-roll, fashion reels |
+| `M08` | `music_08_hiphop_cbpd.mp3` | C.B.P.D, Arulo (Mixkit) | 143.6 | 99.37s | -13.3 | 0 | Mixkit Free License | High-energy speed-ramp montages and hit-frame action edits |
+| `M09` | `music_09_hiphop_need_for_speed.mp3` | Need for Speed, Arulo (Mixkit) | 92.3 | 97.829s | -14.2 | 0.6 | Mixkit Free License | Whip-pan match-on-action reels, sports/car velocity cuts |
+| `M10` | `music_10_trap_chill_trap.mp3` | Chill Trap, Arulo (Mixkit) | 136 | 159.164s | -14.5 | -0.8 | Mixkit Free License | Viral 3-second hooks, stylized creator B-roll reels |
+| `M11` | `music_11_doc_discover.mp3` | Discover, Eugenio Mininni (Mixkit) | 112.3 | 144.039s | -14.2 | -0.9 | Mixkit Free License | Vox/Johnny Harris paper collage explainers and map animations |
+| `M12` | `music_12_doc_echoes.mp3` | Echoes, Andrew Ev (Mixkit) | 184.6 | 226.299s | -17.6 | -1 | Mixkit Free License | Investigative storytelling, data/chart reveals, deep dives |
+| `M13` | `music_13_doc_sun_and_daughter.mp3` | Sun and His Daughter, Eugenio Mininni (Mixkit) | 184.6 | 167.811s | -10.9 | -0.2 | Mixkit Free License | Human-story documentaries, emotional pacing, narrative arcs |
+| `M14` | `music_14_perc_driving_ambition.mp3` | Driving Ambition, Ahjay Stelino (Mixkit) | 99.4 | 102.191s | -11 | 0.2 | Mixkit Free License | Apple Don't-Blink kinetic typography and rapid beat flips |
+| `M15` | `music_15_perc_gimme_that_groove.mp3` | Gimme That Groove!, Michael Ramir C. (Mixkit) | 112.3 | 88.424s | -14.5 | 1.1 | Mixkit Free License | Depth-masked kinetic type, snappy brand sizzle reels |
+| `M16` | `music_16_perc_epical_drums_01.mp3` | Epical Drums 01, Grigoriy Nuzhny (Mixkit) | 143.6 | 105.979s | -16.7 | -0.3 | Mixkit Free License | High-impact rhythm montages, percussive title sequences |
+| `M17` | `music_17_acoustic_beautiful_dream.mp3` | Beautiful Dream, Diego Nava (Mixkit) | 69.8 | 97.019s | -12.1 | -0.1 | Mixkit Free License | Coffee/lifestyle product macro B-roll, analog film lookbooks |
+| `M18` | `music_18_acoustic_coffee_or_tea.mp3` | Coffee or Tea, Michael Ramir C. (Mixkit) | 103.4 | 124.865s | -16.8 | 0.1 | Mixkit Free License | Direct-response UGC product demos, artisan beverage B-roll |
+| `M19` | `music_19_cinema_silent_descent.mp3` | Silent Descent, Eugenio Mininni (Mixkit) | 136 | 160.418s | -13.3 | -0.1 | Mixkit Free License | Kodak Vision3 color-grade showcases, dramatic filmic scenes |
+| `M20` | `music_20_cinema_vastness.mp3` | Vastness, Andrew Ev (Mixkit) | 58.7 | 229.851s | -13.5 | -0.3 | Mixkit Free License | 4-stem cinematic sound design showcases, nature/architecture reels |
 
 ## 02 · UI & Mechanical Clicks (14 Real Recordings)
 

@@ -6,7 +6,7 @@ description: Use when editing mobile or desktop screen recordings of AI tools, t
 # Screen-Recording & UI Zoom Choreography
 
 ## When to use
-Use when editing mobile or desktop screen recordings—AI tools, terminal workflows, web apps, dashboards, or editing software—so real UI stays crisp and readable on phones, zooms feel smooth and intentional, and presentation matches real studio software demos (Linear, Notion, Figma, Framer) with zero AI-generic HUD clutter.
+Use when editing mobile or desktop screen recordings, AI tools, terminal workflows, web apps, dashboards, or editing software, so real UI stays crisp and readable on phones, zooms feel smooth and intentional, and presentation matches real studio software demos (Linear, Notion, Figma, Framer) with zero AI-generic HUD clutter.
 
 ## Technique Families
 - Dynamic UI Zoom & Camera Follow
@@ -15,7 +15,7 @@ Use when editing mobile or desktop screen recordings—AI tools, terminal workfl
 
 ## Key Techniques
 1. **Real High-Resolution Capture & Presentation:**
-   - Capture the actual interface at `2x` device scale (`>= 1440x900` desktop or native mobile) — never redraw UI as fake coded rectangles.
+   - Capture the actual interface at `2x` device scale (`>= 1440x900` desktop or native mobile), never redraw UI as fake coded rectangles.
    - Present recordings either full-bleed or inside a clean minimal browser/window frame (`18–24 px` radius, subtle `1 px` hairline `rgba(0,0,0,0.08)` or `rgba(255,255,255,0.08)`, soft multi-layered drop shadow). Match light UI to a warm off-white canvas (`#F3F0EA` / `#FAFAFA`) and dark UI to a near-black canvas (`#0A0A0B`).
    - **BANNED:** Never wrap screen recordings in glowing cyan/green borders, sci-fi corner brackets, HUD grids, scan lines, or fake monospace telemetry bars.
 2. **Pacing & Dead-Frame Elimination:**
@@ -26,7 +26,7 @@ Use when editing mobile or desktop screen recordings—AI tools, terminal workfl
    - On 9:16 vertical exports, size the UI window to **85–90% of frame width** so real text remains readable on phones; keep any system cursor moving on natural arcs.
    - Keep a **picture-in-picture (PiP)** talking head clean and unobtrusive during explanations, and hide PiP whenever full-screen UI detail needs the space.
 4. **Visual Hierarchy & Focus:**
-   - Draw the viewer's eye through **framing, subtle surrounding dimming (20–35%), or gentle depth-of-field blur** — never loud neon highlight boxes.
+   - Draw the viewer's eye through **framing, subtle surrounding dimming (20–35%), or gentle depth-of-field blur**, never loud neon highlight boxes.
    - Keep supporting copy outside the UI to a single short headline (`Inter`, `Geist`, or `Instrument Serif`) and at most one brief supporting line.
 5. **Audio Sync:**
    - Sync subtle, realistic tap, click, or soft whoosh SFX (`-18` to `-14 dBFS`) to zoom-ins and clicks so actions feel tactile without sounding synthetic.

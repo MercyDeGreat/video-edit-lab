@@ -5,7 +5,7 @@ description: Use as the final visual finishing pass on any edited video, UI laun
 
 # Film Halation & Tactile Texture Finishing
 
-Final visual finishing pass to eliminate sterile digital/AI flatness and unify live footage, 3D UI renders, and editorial collages into one cohesive analog cinema world—using zero-plugin FFmpeg `lavfi` filtergraphs and handcrafted frame textures.
+Final visual finishing pass to eliminate sterile digital/AI flatness and unify live footage, 3D UI renders, and editorial collages into one cohesive analog cinema world, using zero-plugin FFmpeg `lavfi` filtergraphs and handcrafted frame textures.
 
 ## Zero-Plugin FFmpeg Finishing Chains
 1. **Planar-RGB Highlight-Only Kodak Vision3 250D Halation (No YUV Magenta Cast):**
@@ -26,7 +26,7 @@ Final visual finishing pass to eliminate sterile digital/AI flatness and unify l
    ```
    format=gbrp,rgbashift=rh=1:rv=0:gh=0:gv=0:bh=-1:bv=0,format=yuv420p
    ```
-   - Keep horizontal shift to `1–2 px` max—subtle lens character, never glitch-effect cheese.
+   - Keep horizontal shift to `1–2 px` max, subtle lens character, never glitch-effect cheese.
 
 ## Handcrafted Collage & Title Texture
 - **8–12 fps Stop-Motion Paper Jitter:** On warm `#F3F0EA` documentary collages and editorial chapter cards, cycle 3 subtle paper-grain textures every `2–3 frames` on a `24 fps` timeline so paper feels tactile and alive.

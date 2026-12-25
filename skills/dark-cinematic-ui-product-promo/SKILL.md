@@ -6,7 +6,7 @@ description: Named "Dark Cinematic UI Product Promo". Use when designing or edit
 # Dark Cinematic UI Product Promo
 
 ## When to use
-Use when creating a 30–90 second launch film, software showcase, or app promo modeled on real studio product films (Apple, Linear, Stripe, Arc, Figma, Framer, Notion) — using real high-resolution product captures, 3D perspective camera rigs, generous negative space, editorial typography, soft layered depth, and sound-led pacing.
+Use when creating a 30–90 second launch film, software showcase, or app promo modeled on real studio product films (Apple, Linear, Stripe, Arc, Figma, Framer, Notion), using real high-resolution product captures, 3D perspective camera rigs, generous negative space, editorial typography, soft layered depth, and sound-led pacing.
 
 ## Technique Families
 - Real-Product-As-Hero Framing (Apple / Linear / Notion)
@@ -18,7 +18,7 @@ Use when creating a 30–90 second launch film, software showcase, or app promo 
 1. **Studio Visual Aesthetic & Anti-AI-Slop Ban:**
    - **Default Frame Rate:** Render studio UI launch films at **24.0 fps** (cinema cadence) unless a platform explicitly requires 30/60 fps.
    - Choose **one restrained canvas**: near-black (`#08090A` / `#0A0A0B`) for Linear/Apple-style dark films with soft directional falloff light, or warm off-white (`#F3F0EA` / `#FAFAFA`) for Notion/Figma/Stripe editorial films.
-   - **Real product captures ONLY:** Always shoot or capture the actual product at `2x` device scale (`>= 1440x900`). Never draw fake coded dashboard rectangles, background grids, glowing green/cyan/purple neon pills, sci-fi corner brackets, scan lines, or fake monospace telemetry/stat cards (`26 SKILLS · 112 BPM · -14 LUFS`, `SYNC OK`, `RETENTION 87%`). Depth comes from 3D perspective, lighting, blur, and soft layered shadow — never coloured glow.
+   - **Real product captures ONLY:** Always shoot or capture the actual product at `2x` device scale (`>= 1440x900`). Never draw fake coded dashboard rectangles, background grids, glowing green/cyan/purple neon pills, sci-fi corner brackets, scan lines, or fake monospace telemetry/stat cards (`26 SKILLS · 112 BPM · -14 LUFS`, `SYNC OK`, `RETENTION 87%`). Depth comes from 3D perspective, lighting, blur, and soft layered shadow, never coloured glow.
 2. **3D Perspective Camera Rig & Live UI Choreography (Linear / Figma / Notion Standard):**
    - **No Flat 2D Centered Screenshots:** Place real 2x high-DPI UI captures inside a CSS/WebGL/Remotion 3D perspective stage: `perspective: 1200px; transform: rotateX(18deg) rotateY(-14deg) rotateZ(8deg)`, easing into hero focus (`rotateX(4deg) rotateY(-3deg) rotateZ(0deg)`) with spring physics (`damping: 15, mass: 0.7`) and subtle `2–4 px` organic drift so no frame sits dead-still.
    - **Camera-Registered Cursor & Live State Motion:** Render an oversized crisp macOS pointer (`28–34 px`) *inside* the same `CameraLayer` as the UI so clicks stay pixel-locked during zooms, with `scale(1 - press * 0.12)` over `120 ms`, a real DOM/state transition on click, and a crisp tactile click SFX (`-18 dBFS`).
@@ -26,7 +26,7 @@ Use when creating a 30–90 second launch film, software showcase, or app promo 
 3. **Typography & Whitespace ("Launch Film, Not Keynote"):**
    - Use **one font family per film**: crisp grotesk (`Inter`, `Geist`, `Manrope`) for Linear/Notion/Apple tone, or editorial serif (`Instrument Serif` with italic emphasis on a key word) for Arc/Figma tone.
    - Alternate `1.5–2.5 s` full-bleed typographic beat cards (`#08090A` or `#F3F0EA` / `#FFFFFF`, 2–6 words max, tight tracking `-1` to `-2 px`, `>= 8%` margin) with `3–5 s` tilted 3D UI glide shots.
-   - Use at most **one accent color** drawn from the product itself — never artificial emerald/red neon badges unless the real product UI contains them.
+   - Use at most **one accent color** drawn from the product itself, never artificial emerald/red neon badges unless the real product UI contains them.
 4. **Pacing & Shot Architecture:**
    - Target **1.2–2.8 s average shot length** across a 45–60 s launch film: open on a sparse, quiet visual or single-word editorial hook (`0–5 s`), reveal real product workflows through spring settles and `18–30 frame` ease-in-out UI zooms (with `>= 6`-sample 180° shutter motion blur on fast moves), hit the hero reveal on the musical drop, and close on a clean wordmark/URL end card.
 5. **Audio & Sound Design:**
@@ -34,7 +34,7 @@ Use when creating a 30–90 second launch film, software showcase, or app promo 
    - Preserve **`6.0–10.8 LU` Loudness Range** while mastering to **`-14 LUFS`**, true peak `<= -1.5 dBTP`. Never hard-cut music to silence at the logo; fade smoothly over the final `0.5–1.5 s`.
 
 ## Retention Rules
-- Always show real high-resolution product screens large enough to read on a phone (`85–90%` width on 9:16) — never bury real UI inside decorative borders or fake cards.
+- Always show real high-resolution product screens large enough to read on a phone (`85–90%` width on 9:16), never bury real UI inside decorative borders or fake cards.
 - Match light UI on light canvas and dark UI on dark canvas so the window separates subtly via soft shadow and rim light rather than harsh contrast boxes.
 
 ## Output Format

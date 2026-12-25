@@ -4,13 +4,13 @@ description: Named "Cinematic Color Grading & Film Emulation". Use when balancin
 ---
 
 ## When to use
-Use this skill whenever footage needs cohesive visual polish, multi-camera matching, mood-driven color storytelling, or tactile film character—whether grading log/RAW camera clips in DaVinci Resolve/Premiere, Rec.709 phone footage in CapCut, or automated FFmpeg finishing chains.
+Use this skill whenever footage needs cohesive visual polish, multi-camera matching, mood-driven color storytelling, or tactile film character, whether grading log/RAW camera clips in DaVinci Resolve/Premiere, Rec.709 phone footage in CapCut, or automated FFmpeg finishing chains.
 
 ## Technique Families
-- **F-COLOR-BLOCK-ARC** — Assigning distinct color temperatures/palettes to each story chapter so energy shifts visually.
-- **F-ACCENT-COLOR-GRADE** — Subtle desaturation of surroundings while preserving one signature accent color shared by subject and graphics.
-- **F-DRIP-MELT-RELIGHT** — Shifting lighting temperature and contrast across matched framing to signify time or mood transitions.
-- **F-KODAK-HALATION-FINISH** — Zero-plugin luma-keyed red-orange specular halation + split luma/chroma grain uniting digital footage into analog film.
+- **F-COLOR-BLOCK-ARC**, Assigning distinct color temperatures/palettes to each story chapter so energy shifts visually.
+- **F-ACCENT-COLOR-GRADE**, Subtle desaturation of surroundings while preserving one signature accent color shared by subject and graphics.
+- **F-DRIP-MELT-RELIGHT**, Shifting lighting temperature and contrast across matched framing to signify time or mood transitions.
+- **F-KODAK-HALATION-FINISH**, Zero-plugin luma-keyed red-orange specular halation + split luma/chroma grain uniting digital footage into analog film.
 
 ## Key Techniques
 - **3-Stage Node / Adjustment Order (Never Skip Stage 1):**
@@ -26,7 +26,7 @@ Use this skill whenever footage needs cohesive visual polish, multi-camera match
   - **Kodak Vision3 250D Halation + Grain Chain:**
     `split=2[a][b];[a]curves=master='0/0.02 0.5/0.5 1/0.96',noise=alls=8:allf=t+u,eq=saturation=1.05:gamma_r=1.02:gamma_b=0.98[base];[b]lumakey=threshold=0.78:tolerance=0.10,boxblur=10:1,colorchannelmixer=rr=1.0:gg=0.60:bb=0.45[halo];[base][halo]blend=all_mode=screen:all_opacity=0.35,format=yuv420p`
   - **Clean Digital Split Luma/Chroma Grain (for UI + Hybrid Edits):**
-    `noise=c0s=5:c0f=t+u:c1s=2:c1f=t:c2s=2:c2f=t` — keeps grain organic without chroma confetti.
+    `noise=c0s=5:c0f=t+u:c1s=2:c1f=t:c2s=2:c2f=t`, keeps grain organic without chroma confetti.
   - **Subtle Optical Chromatic Aberration (hero/transition frames only):**
     `format=gbrp,rgbashift=rh=1:rv=0:gh=0:gv=0:bh=-1:bv=0,format=yuv420p`.
 

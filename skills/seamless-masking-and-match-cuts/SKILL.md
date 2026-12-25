@@ -4,14 +4,14 @@ description: Named "Seamless Masking & Match Cuts". Use when connecting scenes i
 ---
 
 ## When to use
-Use this skill when standard hard cuts feel abrupt and you want seamless visual continuity—ideal for travel films, product commercials, outfit/location swaps, music videos, and high-craft creator reels where transitions themselves drive curiosity and replays.
+Use this skill when standard hard cuts feel abrupt and you want seamless visual continuity, ideal for travel films, product commercials, outfit/location swaps, music videos, and high-craft creator reels where transitions themselves drive curiosity and replays.
 
 ## Technique Families
-- **F-MOTION-PEAK-TRANSITIONS** — Triggering transitions strictly at the frame of maximum optical flow (motion peak) with matching directional velocity vectors—never wiping two static frames.
-- **F-OBJECT-PORTAL** — Zooming *through* a screen, doorway, lens, or silhouette into the next scene.
-- **F-MATCH-ACTION-PUNCH** — Matching an identical motion arc, gesture, or silhouette across two different worlds.
-- **F-CUTOUT-PRELAP** — Opening the next scene behind a rotoscoped/cut-out foreground subject 6–15 frames before the cut.
-- **F-OVERLAY-CARRY-CUT** — Carrying a foreground wipe element or light leak across a hard cut to disguise the splice.
+- **F-MOTION-PEAK-TRANSITIONS**, Triggering transitions strictly at the frame of maximum optical flow (motion peak) with matching directional velocity vectors, never wiping two static frames.
+- **F-OBJECT-PORTAL**, Zooming *through* a screen, doorway, lens, or silhouette into the next scene.
+- **F-MATCH-ACTION-PUNCH**, Matching an identical motion arc, gesture, or silhouette across two different worlds.
+- **F-CUTOUT-PRELAP**, Opening the next scene behind a rotoscoped/cut-out foreground subject 6–15 frames before the cut.
+- **F-OVERLAY-CARRY-CUT**, Carrying a foreground wipe element or light leak across a hard cut to disguise the splice.
 
 ## Key Techniques
 - **Motion-Peak Match-on-Action Rule (Never Wipe Static Frames):**
@@ -28,7 +28,7 @@ Use this skill when standard hard cuts feel abrupt and you want seamless visual 
   - *Eye/Position Match:* Align the subject's eyes or circular focal object (wheel, sun, lens, plate) to the exact same `(X, Y)` coordinates (`±2%` frame tolerance) across the cut using a 50% opacity onion-skin check or automated centroid alignment.
   - *Motion-Vector Match:* Cut on the **peak motion frame** of an action (hand swinging down, head turning left, car accelerating right). Clip A exits mid-swing; Clip B enters mid-swing in the exact same direction and velocity.
 - **Sound-Sold Transitions:**
-  - Every mask wipe or portal needs a subtle, pitch-matched acoustic bridge (soft air pass, cloth rustle, muffled mechanical click, or low-pass sub-swell peaking `-6 dB` below main audio, lasting `150–300 ms`)—never a loud generic stock laser whoosh.
+  - Every mask wipe or portal needs a subtle, pitch-matched acoustic bridge (soft air pass, cloth rustle, muffled mechanical click, or low-pass sub-swell peaking `-6 dB` below main audio, lasting `150–300 ms`), never a loud generic stock laser whoosh.
 
 ## Retention Rules
 - **Motion first, gimmick second:** Every transition must inherit the real direction and speed of the outgoing shot.

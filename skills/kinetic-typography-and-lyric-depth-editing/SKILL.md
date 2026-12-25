@@ -4,20 +4,20 @@ description: Named "Kinetic Typography & Lyric Depth Editing". Use when creating
 ---
 
 ## When to use
-Use this skill when typography itself is a primary visual star rather than simple bottom-third subtitles—such as music/lyric edits, Apple-style kinetic type brand spots, bold title intros, quote reels, and high-impact editorial openers (10–60s).
+Use this skill when typography itself is a primary visual star rather than simple bottom-third subtitles, such as music/lyric edits, Apple-style kinetic type brand spots, bold title intros, quote reels, and high-impact editorial openers (10–60s).
 
 ## Technique Families
-- **F-TEXT-BEHIND-SUBJECT** — Sandwiching bold display type between the original background and a rotoscoped foreground subject.
-- **F-APPLE-BEAT-FLIPS** — Pure `#000000` / `#FFFFFF` extreme-contrast 1–2 word beat flip cards intercut with macro footage every `0.5–1.2 s`.
-- **F-OBJECT-MAPPED-TEXT** — Planar-tracking typography onto real-world walls, floors, vehicles, or screens.
-- **F-KARAOKE-WORD-PER-BEAT** — Center-punched single-word or syllable kinetic reveals driven by spring overshoot physics.
-- **F-LYRIC-CASTING** — Cutting literally to footage depicting the exact noun or verb being sung/spoken.
+- **F-TEXT-BEHIND-SUBJECT**, Sandwiching bold display type between the original background and a rotoscoped foreground subject.
+- **F-APPLE-BEAT-FLIPS**, Pure `#000000` / `#FFFFFF` extreme-contrast 1–2 word beat flip cards intercut with macro footage every `0.5–1.2 s`.
+- **F-OBJECT-MAPPED-TEXT**, Planar-tracking typography onto real-world walls, floors, vehicles, or screens.
+- **F-KARAOKE-WORD-PER-BEAT**, Center-punched single-word or syllable kinetic reveals driven by spring overshoot physics.
+- **F-LYRIC-CASTING**, Cutting literally to footage depicting the exact noun or verb being sung/spoken.
 
 ## Key Techniques
 - **Apple Extreme-Contrast Beat Flips (`115–135 BPM`):**
   - For high-tempo percussion sections, alternate pure `#000000` and pure `#FFFFFF` full-bleed cards with 1–2 oversized words (`8–12%` frame height, tight `-0.03em` tracking, zero borders or boxes) intercut with real macro footage every `0.5–1.2 s`.
 - **Spring Overshoot Word-Stagger (Remotion / After Effects Standard):**
-  - Drive multi-word reveals with physical spring physics (`spring({ damping: 15, mass: 0.7 })`, `translateY(60px -> 0)`), staggered by `3–4 frames` per word—never sluggish linear opacity fades.
+  - Drive multi-word reveals with physical spring physics (`spring({ damping: 15, mass: 0.7 })`, `translateY(60px -> 0)`), staggered by `3–4 frames` per word, never sluggish linear opacity fades.
 - **Text-Behind-Subject Sandwich (3-Layer Stack):**
   - Track 1: Original full clip. Track 2: Bold display typography (`Bebas Neue`, `Montserrat Black`, `Instrument Serif` italic, or heavy geometric grotesk at `18–30%` frame height, `-2%` to `-4%` letter tracking). Track 3: Duplicated clip with **Auto Cutout / Roto Brush / Magic Mask / SAM2 / MediaPipe** isolating the foreground subject (`1–2 px` edge feather + `1 px` choke to eliminate haloing).
   - Add a subtle soft shadow behind the subject (`opacity 25%`, `blur 18 px`) onto the text layer so the depth illusion feels physically lit.

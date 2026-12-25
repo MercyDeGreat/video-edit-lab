@@ -6,7 +6,7 @@ description: Use when extracting a creator's quantitative editing Style Card (sc
 # Style-Matching Recut Analyzer
 
 ## When to use
-Use when the user gives a reference video from any creator or brand and wants to extract its quantitative "style DNA" into a reusable Style Card—then recut their own original clips in that matching rhythm, look, and audio feel without copying the reference's content.
+Use when the user gives a reference video from any creator or brand and wants to extract its quantitative "style DNA" into a reusable Style Card, then recut their own original clips in that matching rhythm, look, and audio feel without copying the reference's content.
 
 ## Technique Families
 - Quantitative Style-Card Extraction

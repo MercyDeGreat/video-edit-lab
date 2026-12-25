@@ -4,11 +4,11 @@ description: Use when blending real camera footage with AI-generated B-roll, VFX
 ---
 
 ## When to use
-Use this skill whenever an edit combines live-action footage with AI-generated video/images (Runway, Kling, Sora, Veo, Midjourney) or programmatic code motion (Remotion, Three.js, HTML/Canvas) and must look 100% intentional, grounded, and cinema-grade—never uncanny or synthetic.
+Use this skill whenever an edit combines live-action footage with AI-generated video/images (Runway, Kling, Sora, Veo, Midjourney) or programmatic code motion (Remotion, Three.js, HTML/Canvas) and must look 100% intentional, grounded, and cinema-grade, never uncanny or synthetic.
 
 ## Technique Families
-- **F-PURE-FOOTAGE** — Grounding the edit's emotional core in real human camera footage so synthetic elements serve as invisible visual extensions.
-- **F-OVERLAY-CARRY-CUT** — Using unified film grain, optical halation, and continuous room-tone ambience to glue real and synthetic shots into one physical world.
+- **F-PURE-FOOTAGE**, Grounding the edit's emotional core in real human camera footage so synthetic elements serve as invisible visual extensions.
+- **F-OVERLAY-CARRY-CUT**, Using unified film grain, optical halation, and continuous room-tone ambience to glue real and synthetic shots into one physical world.
 
 ## Key Techniques
 - **Real-Camera Anchor Rule (Never AI Humans for Sincerity):**
@@ -22,7 +22,7 @@ Use this skill whenever an edit combines live-action footage with AI-generated v
     - Reduce AI clip midtone sharpness slightly (`-5` to `-10`) or add `0.3–0.6 px` micro-blur so it matches real glass softness.
     - Apply **unified 35mm monochromatic grain (`10–16%`)** and subtle highlight halation over the entire timeline so both sources share identical sensor texture.
 - **Code-Driven Motion Graphics (Clean Hybrid Alternative):**
-  - For UI cards, charts, typography, and geometric reveals, prefer **crisp code-driven motion (Remotion/SVG/AE vectors)** over generative video AI—zero garbled AI text, pixel-perfect edges, and frame-exact beat sync.
+  - For UI cards, charts, typography, and geometric reveals, prefer **crisp code-driven motion (Remotion/SVG/AE vectors)** over generative video AI, zero garbled AI text, pixel-perfect edges, and frame-exact beat sync.
 - **The Mandatory 'AI-Slop Kill Audit' (Audio + Visual):**
   - Strip every uncanny AI tell before export: warped fingers/teeth, garbled background signage, glossy AI skin sheen, robotic TTS cadence, synthetic fake laughter tracks, and generic stock swooshes. Ground every AI shot with **real recorded ambience and organic foley** so the ear believes the image.
 

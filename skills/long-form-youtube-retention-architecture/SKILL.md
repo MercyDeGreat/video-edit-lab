@@ -4,13 +4,13 @@ description: Use when structuring and pacing 8–30 minute YouTube videos with o
 ---
 
 ## When to use
-Use this skill when editing long-form YouTube videos (6–30+ minutes)—challenges, tutorials, deep-dive essays, vlogs, or interviews—where sustaining 55–70%+ average percentage viewed across the entire timeline is the main goal.
+Use this skill when editing long-form YouTube videos (6–30+ minutes), challenges, tutorials, deep-dive essays, vlogs, or interviews, where sustaining 55–70%+ average percentage viewed across the entire timeline is the main goal.
 
 ## Technique Families
-- **F-REHOOK-MEME** — Mid-video pattern interrupts and re-hooks that reset attention at natural drop-off valleys.
-- **F-BARLINE-CHAPTERS** — Crisp audiovisual chapter boundaries that give the viewer a sense of forward progress.
-- **F-ACCEL-RAMP-PACING** — Progressive tightening of shot lengths as stakes escalate toward the climax.
-- **F-PROGRESS-COUNTER** — Persistent on-screen progress trackers (Step 2 of 5, Day 3) anchoring viewer orientation.
+- **F-REHOOK-MEME**, Mid-video pattern interrupts and re-hooks that reset attention at natural drop-off valleys.
+- **F-BARLINE-CHAPTERS**, Crisp audiovisual chapter boundaries that give the viewer a sense of forward progress.
+- **F-ACCEL-RAMP-PACING**, Progressive tightening of shot lengths as stakes escalate toward the climax.
+- **F-PROGRESS-COUNTER**, Persistent on-screen progress trackers (Step 2 of 5, Day 3) anchoring viewer orientation.
 
 ## Key Techniques
 - **The 0–30s Promise & Proof Lock:**
@@ -26,16 +26,16 @@ Use this skill when editing long-form YouTube videos (6–30+ minutes)—challen
     - *Act 2 Escalation:* Tighten to `2.5–4.0s` ASL with fresh B-roll/graphics every `8–12s`.
     - *Climax:* Accelerate to `1.5–2.8s` ASL with rising music energy and tight cross-cutting.
 - **Mid-Video Re-Hooks (Every 2–3 Minutes):**
-  - Place a deliberate **visual + audio reset** every 120–180s: full music track swap, new camera angle/location, graphic chapter card (`0.8–1.4s`, never sluggish `4s` bumpers), or a curiosity pivot ('That worked—until this broke everything.').
+  - Place a deliberate **visual + audio reset** every 120–180s: full music track swap, new camera angle/location, graphic chapter card (`0.8–1.4s`, never sluggish `4s` bumpers), or a curiosity pivot ('That worked, until this broke everything.').
 - **The 'Kill Your Darlings' Assembly Pass:**
   - After rough assembly, run a ruthless **Flatline Pass**: cut any tangent, throat-clearing, redundant explanation, or slow walk-and-talk that doesn't advance the central stakes or emotion. Aim to trim `15–25%` of the first assembly.
 - **Cliff-Free Ending (Kill the Outro Drop):**
-  - Never say 'So to wrap up...', 'In conclusion...', or 'Thanks for watching, don't forget to subscribe!'—those phrases trigger an instant 30–50% retention cliff.
+  - Never say 'So to wrap up...', 'In conclusion...', or 'Thanks for watching, don't forget to subscribe!', those phrases trigger an instant 30–50% retention cliff.
   - Deliver the final payoff inside the **last 10–15 seconds**, then bridge straight into a single motivated next-video curiosity hook over the final 8 seconds while the end-screen card appears.
 
 ## Retention Rules
 - Every 30-second block must either **raise stakes, reveal new information, or pay off an open loop**.
-- Keep chapter cards fast (`0.8–1.5s`) with a crisp sound hit—long animated bumpers cause immediate scrub-forward drops.
+- Keep chapter cards fast (`0.8–1.5s`) with a crisp sound hit, long animated bumpers cause immediate scrub-forward drops.
 - Never show the same static talking-head framing untouched for more than `8–12 seconds` without a cutaway, graphic, B-roll, or framing shift.
 
 ## Common Mistakes to Avoid

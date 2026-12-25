@@ -4,12 +4,12 @@ description: Use when assembling visual B-roll sequences and tactile product mac
 ---
 
 ## When to use
-Use this skill when B-roll needs to carry narrative weight—hardware/tech reviews, food/coffee/product commercials, lifestyle documentaries, founder profiles, or educational YouTube explainers where random stock filler kills viewer trust.
+Use this skill when B-roll needs to carry narrative weight, hardware/tech reviews, food/coffee/product commercials, lifestyle documentaries, founder profiles, or educational YouTube explainers where random stock filler kills viewer trust.
 
 ## Technique Families
-- **F-ONE-AXIS-FLOW** — Selecting and sequencing clips that move along one consistent camera axis for hypnotic momentum.
-- **F-VERB-CLUSTER** — Grouping 3–5 tight shots around one physical action verb (pouring, clicking, typing, lifting) to create tactile rhythm.
-- **F-PURE-FOOTAGE** — Letting clean framing, macro lighting, and lens movement carry the frame with zero text clutter or gimmick FX.
+- **F-ONE-AXIS-FLOW**, Selecting and sequencing clips that move along one consistent camera axis for hypnotic momentum.
+- **F-VERB-CLUSTER**, Grouping 3–5 tight shots around one physical action verb (pouring, clicking, typing, lifting) to create tactile rhythm.
+- **F-PURE-FOOTAGE**, Letting clean framing, macro lighting, and lens movement carry the frame with zero text clutter or gimmick FX.
 
 ## Key Techniques
 - **The 5-Shot Sequence Formula:**
@@ -21,11 +21,11 @@ Use this skill when B-roll needs to carry narrative weight—hardware/tech revie
     5. **Unusual / Macro Detail Angle** (texture, reflection, light catch, dial turning)
 - **Product Macro & Clean Tech Rhythm:**
   - For hardware/product showcases, pair slow motorized slider/macro moves (`5–10%` smooth push/drift over `2.0–3.2s`) with crisp specular edge lighting and clean dark or neutral studio backdrops.
-  - Cut *into* and *out of* moving frames—trim off the first/last `6–12 frames` where a slider or gimbal accelerates from or decelerates to a dead stop.
+  - Cut *into* and *out of* moving frames, trim off the first/last `6–12 frames` where a slider or gimbal accelerates from or decelerates to a dead stop.
 - **One-Axis Motion Continuity:**
   - Sequence consecutive B-roll shots moving in the **same direction** (e.g., 3 consecutive left-to-right pans or 3 consecutive forward push-ins) before reversing axis on a new musical phrase or narrative beat.
 - **Narration-Locked B-Roll Layering:**
-  - Under voiceover, cut to B-roll **100–250 ms before** the narrator names the object/concept (visual anticipation), and swap B-roll shots every `2.5–4.5s` so the picture always illustrates or expands on the exact clause being spoken—never literal wallpaper.
+  - Under voiceover, cut to B-roll **100–250 ms before** the narrator names the object/concept (visual anticipation), and swap B-roll shots every `2.5–4.5s` so the picture always illustrates or expands on the exact clause being spoken, never literal wallpaper.
 - **Micro-Foley Grounding:**
   - Pair every close-up action shot with its real physical sound (keycap click, espresso steam, lens cap snap, fabric brush, metallic latch at `-14` to `-10 dB`) so the visuals feel tangible.
 

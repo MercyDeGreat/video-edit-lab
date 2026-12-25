@@ -4,7 +4,7 @@ description: Named "Cinematic Sound Design & Foley Mixing". Use when building im
 ---
 
 ## When to use
-Use this skill on any edit where audio needs to feel cinematic, physical, and expensive—brand films, B-roll sequences, documentaries, YouTube essays, product reveals, and high-craft reels—going far beyond basic speech cleanup.
+Use this skill on any edit where audio needs to feel cinematic, physical, and expensive, brand films, B-roll sequences, documentaries, YouTube essays, product reveals, and high-craft reels, going far beyond basic speech cleanup.
 
 ## Curated Real Sound Library & Zero-Reuse Rule
 - **Never reuse one single music track across multiple videos or showcase demos.** Match every edit to its own genre-appropriate, BPM-verified real music bed and bespoke layered foley.
@@ -20,27 +20,27 @@ Use this skill on any edit where audio needs to feel cinematic, physical, and ex
   8. **Product & Lifestyle Foley:** Espresso brewing, liquid pours, glass/ceramic clinks, ice drops, footsteps, cloth rustle, typing bursts.
 
 ## Technique Families
-- **F-SILENCE-NOTCH** — A `150–350 ms` dead-air or `-18` to `-25 dB` audio dip immediately before a major visual reveal or `55–65 Hz` sub-drop.
-- **F-STOP-TIME-NOTCH** — Complete audio freeze/drop-out released on a heavy downbeat.
-- **F-LOUDNESS-RAMP** — Gradual integrated loudness rise from opening intrigue to climax preserving `6.0–9.0 LU` dynamic range.
-- **F-PICTURE-LEADS-SOUND** — Shifting key visual impacts 1–3 frames ahead of sound hits for crisp perceptual snap.
-- **F-BRANDED-FADE-OUTRO** — Smoothly low-passing and fading music under the end card instead of hard-cutting to silence.
+- **F-SILENCE-NOTCH**, A `150–350 ms` dead-air or `-18` to `-25 dB` audio dip immediately before a major visual reveal or `55–65 Hz` sub-drop.
+- **F-STOP-TIME-NOTCH**, Complete audio freeze/drop-out released on a heavy downbeat.
+- **F-LOUDNESS-RAMP**, Gradual integrated loudness rise from opening intrigue to climax preserving `6.0–9.0 LU` dynamic range.
+- **F-PICTURE-LEADS-SOUND**, Shifting key visual impacts 1–3 frames ahead of sound hits for crisp perceptual snap.
+- **F-BRANDED-FADE-OUTRO**, Smoothly low-passing and fading music under the end card instead of hard-cutting to silence.
 
 ## Key Techniques
 - **Stop Over-Flattening Dynamic Range (LRA 6.0–9.0 LU Target):**
   - While mastering final output to `-14.0 LUFS` (`<= -1.5 dBTP`), deliberately preserve a **Loudness Range (LRA) of `6.0–9.0 LU`** (matching Linear `10.8 LU`, Runway `8.4 LU`, STRIDE ONE `7.5 LU`, Apple `7.3 LU`) via genuine quiet pockets, breathers, and dynamic builds instead of brickwall-squashing every second to `-14 LUFS`.
 - **Mandatory 4-Stem Bus Architecture:**
-  1. **Stem 1 — Dialogue / VO:** `-16` to `-14 dBFS` nominal; high-pass filter at `85 Hz` (removes mic rumble/HVAC), gentle presence boost `+2 dB` at `3.5 kHz`, de-esser at `6–8 kHz`, compressor `3:1` ratio (`3–5 dB` gain reduction).
-  2. **Stem 2 — Tactile Foley & UI Micro-Clicks:** Crisp mechanical keystrokes, pointer clicks (`-18 dBFS`), paper rustles on collage pop-ins, glass clinks, organic air whooshes panned `15–45%` L/R with motion direction. Always prefer **organic recorded foley** over generic stock synth whooshes.
-  3. **Stem 3 — Ambience, Risers, Sub-Drops & Silence Notches:** Continuous low-level room tone/ambience (`-32` to `-26 dBFS`, crossfaded `300–600 ms` across scene changes) PLUS `150–350 ms` pre-drop silence notches cutting the music bed `-18 dB` right before a `55–65 Hz` sub-bass impact hit.
-  4. **Stem 4 — Music Bed:** Ducked `-12` to `-18 dB` under active speech with a `-3.5 dB` midrange EQ carve (`1–3.5 kHz`, `Q = 1.2`), rising smoothly to `-8` to `-6 dB` during voice-free B-roll swells (`300–600 ms` ramps).
+  1. **Stem 1, Dialogue / VO:** `-16` to `-14 dBFS` nominal; high-pass filter at `85 Hz` (removes mic rumble/HVAC), gentle presence boost `+2 dB` at `3.5 kHz`, de-esser at `6–8 kHz`, compressor `3:1` ratio (`3–5 dB` gain reduction).
+  2. **Stem 2, Tactile Foley & UI Micro-Clicks:** Crisp mechanical keystrokes, pointer clicks (`-18 dBFS`), paper rustles on collage pop-ins, glass clinks, organic air whooshes panned `15–45%` L/R with motion direction. Always prefer **organic recorded foley** over generic stock synth whooshes.
+  3. **Stem 3, Ambience, Risers, Sub-Drops & Silence Notches:** Continuous low-level room tone/ambience (`-32` to `-26 dBFS`, crossfaded `300–600 ms` across scene changes) PLUS `150–350 ms` pre-drop silence notches cutting the music bed `-18 dB` right before a `55–65 Hz` sub-bass impact hit.
+  4. **Stem 4, Music Bed:** Ducked `-12` to `-18 dB` under active speech with a `-3.5 dB` midrange EQ carve (`1–3.5 kHz`, `Q = 1.2`), rising smoothly to `-8` to `-6 dB` during voice-free B-roll swells (`300–600 ms` ramps).
 - **Stereo Width & Depth:**
   - Keep Dialogue and low sub-bass (`< 120 Hz`) strictly **mono/centered**. Pan subtle foley (passing cars, footsteps, UI clicks) `15–45%` L/R to match screen position.
 - **Platform Loudness Targets:**
   - YouTube / TikTok / Reels / X: **`-14 LUFS` integrated**, true peak **`<= -1.5 dBTP`**, Loudness Range (LRA) **`6.0–9.0 LU`**.
 
 ## Retention Rules
-- **Phone-speaker test:** Every mix must remain intelligible and punchy at 40% volume on a mono phone speaker—never rely solely on sub-60 Hz bass for impact.
+- **Phone-speaker test:** Every mix must remain intelligible and punchy at 40% volume on a mono phone speaker, never rely solely on sub-60 Hz bass for impact.
 - **Never cut audio to dead silence on an end card:** Carry music + subtle ambience smoothly under the final logo/title and fade out over `1.0–2.0 s` (or low-pass sweep down to `400 Hz`).
 - **Zero AI/stock audio slop & zero single-track fatigue:** Every project pulls from a curated multi-genre library so viewers never hear the same recycled music bed or synthetic sound effects.
 

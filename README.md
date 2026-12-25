@@ -12,16 +12,16 @@ The skills teach **craft, not one app's buttons**. 24 fps cinema cadence, 3D UI 
 
 ## v3 Showcase (Flagship Film + 8 Major Skill Before-and-Afters)
 
-Every showcase video below is rendered at **24.0 fps**, mastered to **`-14.0 LUFS ± 0.6 LU`** and **`<= -1.5 dBTP`** (zero clipping), and visually verified via contact sheets—using 100% real licensed footage, real 2× product UI captures, and zero neon pills or fake HUDs.
+Every showcase video below is rendered at **24.0 fps**, mastered to **`-14.0 LUFS ± 0.6 LU`** and **`<= -1.5 dBTP`** (zero clipping), and visually verified via contact sheets, using 100% real licensed footage, real 2× product UI captures, and zero neon pills or fake HUDs.
 
-### Flagship Showcase Film — *"CRAFT IN MOTION"* (`36.0 s @ 24.0 fps`)
+### Flagship Showcase Film, *"CRAFT IN MOTION"* (`36.0 s @ 24.0 fps`)
 - **16:9 Cinema Master (`1920×1080`):** [showcase/craft_in_motion_16x9.mp4](showcase/craft_in_motion_16x9.mp4) (`-14.2 LUFS`, `LRA 7.6 LU`, `-1.5 dBTP`)
 - **9:16 Native Vertical Master (`1080×1920`):** [showcase/craft_in_motion_9x16.mp4](showcase/craft_in_motion_9x16.mp4) (`-14.2 LUFS`, `LRA 7.6 LU`, `-1.5 dBTP`)
 - **24-Frame Visual QA Contact Sheet:** [showcase/flagship_qa_contact_sheet.jpg](showcase/flagship_qa_contact_sheet.jpg)
 
 ![Flagship Showcase Contact Sheet](showcase/flagship_qa_contact_sheet.jpg)
 
-### 8 Major Skill Pillars — v3 Before-and-After Proofs (`1920×1080 @ 24.0 fps`)
+### 8 Major Skill Pillars, v3 Before-and-After Proofs (`1920×1080 @ 24.0 fps`)
 
 | # | Skill Pillar | Before → After Proof Video | Mastered Loudness |
 |---|---|---|---|

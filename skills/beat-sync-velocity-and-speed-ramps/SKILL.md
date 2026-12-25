@@ -4,15 +4,15 @@ description: Named "Beat-Sync Velocity & Speed Ramps". Use when editing music-dr
 ---
 
 ## When to use
-Use this skill whenever music rhythm is the primary engine of the edit—such as action/sports reels, automotive or lifestyle beauty montages, anime/gaming velocity edits, travel hype cuts, or beat-drop promos (10–60s, 9:16 or 16:9).
+Use this skill whenever music rhythm is the primary engine of the edit, such as action/sports reels, automotive or lifestyle beauty montages, anime/gaming velocity edits, travel hype cuts, or beat-drop promos (10–60s, 9:16 or 16:9).
 
 ## Technique Families
-- **F-GRID-QUANTISED-CUTS** — Hard cuts locked to the 8th-note or quarter-note grid, leading the beat by 0–2 frames.
-- **F-STRONG-HIT-SYNC** — Cutting only on the loudest 25% of audio onsets when tracks have live or drifting tempo.
-- **F-U-CURVE-RAMP** — Fast entry → slow-motion apex → fast exit inside every clip, cutting at peak velocity.
-- **F-HIT-FRAME-RAMP** — Pairing a U-curve speed ramp with a 1–2 frame impact hit-frame (micro-hold or `1.03x -> 1.00x` impulse) on the collision/beat apex.
-- **F-BURST-BREATHE** — Alternating rapid 0.25–0.5s beat bursts with 1.5–2.5s slow-motion breathers and tightening ASL by 25–45% in the second half.
-- **F-IMPACT-STACK** — 1–2 frame impact flashes, black blinks, and 3-frame micro-shakes on major drops.
+- **F-GRID-QUANTISED-CUTS**, Hard cuts locked to the 8th-note or quarter-note grid, leading the beat by 0–2 frames.
+- **F-STRONG-HIT-SYNC**, Cutting only on the loudest 25% of audio onsets when tracks have live or drifting tempo.
+- **F-U-CURVE-RAMP**, Fast entry → slow-motion apex → fast exit inside every clip, cutting at peak velocity.
+- **F-HIT-FRAME-RAMP**, Pairing a U-curve speed ramp with a 1–2 frame impact hit-frame (micro-hold or `1.03x -> 1.00x` impulse) on the collision/beat apex.
+- **F-BURST-BREATHE**, Alternating rapid 0.25–0.5s beat bursts with 1.5–2.5s slow-motion breathers and tightening ASL by 25–45% in the second half.
+- **F-IMPACT-STACK**, 1–2 frame impact flashes, black blinks, and 3-frame micro-shakes on major drops.
 
 ## Key Techniques
 - **Pick Sync Mode by Track Type:**
@@ -33,7 +33,7 @@ Use this skill whenever music rhythm is the primary engine of the edit—such as
 - **Audio Mastering:** Master to `-14 LUFS` integrated (`<= -1.5 dBTP`) while preserving `5–8 LU` dynamic lift into the drop.
 
 ## Retention Rules
-- Every speed ramp must accelerate *into* a cut or *out of* a cut—never leave a fast spike stranded in the middle of a static shot.
+- Every speed ramp must accelerate *into* a cut or *out of* a cut, never leave a fast spike stranded in the middle of a static shot.
 - Maintain **one-axis motion continuity** across consecutive ramped cuts (push-in into push-in, pan-left into pan-left) to prevent visual whiplash.
 - Keep impact flashes and shakes consistent in duration (3–4 frames max); reserve full-screen flashes for bar lines and drops only.
 

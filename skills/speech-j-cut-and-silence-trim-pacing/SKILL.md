@@ -19,7 +19,7 @@ Use when compressing raw talking-head, voiceover, podcast, or tutorial footage (
    - Apply **15–30 ms audio crossfades** on every speech cut to eliminate digital clicks and hard room-tone drops.
 2. **J-Cuts & Picture Leading Sound:**
    - On talking-head-to-B-roll or talking-head-to-screen transitions, let the **incoming audio lead the picture by 100–250 ms** (J-cut) OR let the **visual cut lead the next spoken phrase by ~100 ms** so the brain links the two shots effortlessly.
-   - Avoid straight simultaneous audio+video hard cuts across every sentence—mixing J-cuts and L-cuts makes a fast edit feel cinematic rather than frantic.
+   - Avoid straight simultaneous audio+video hard cuts across every sentence, mixing J-cuts and L-cuts makes a fast edit feel cinematic rather than frantic.
 3. **Jump-Cut Masking:**
    - Whenever two consecutive talking-head takes are spliced together, alternate scale by **+8% to +12%** (e.g., `100%` -> `110%` -> `100%`) while keeping the speaker's **eye line locked to the exact same Y-coordinate** so jump cuts feel intentional instead of jarring.
    - Cover awkward mid-sentence splices with a 1.5–2.5s B-roll cutaway, screen recording, or graphic card.
@@ -30,7 +30,7 @@ Use when compressing raw talking-head, voiceover, podcast, or tutorial footage (
    - Front-load the tightest cuts in the first **15 seconds** (zero pauses > 0.2s), then introduce brief 0.4–0.6s rhythmic beats after major takeaways so viewers can absorb complex steps.
 
 ## Retention Rules
-- Never clip the start of a consonant (`p`, `t`, `k`, `s`) or cut off the tail of a sentence—always verify waveforms by ear.
+- Never clip the start of a consonant (`p`, `t`, `k`, `s`) or cut off the tail of a sentence, always verify waveforms by ear.
 - Keep compression ratio transparent: cut rambling, never cut clarity.
 
 ## Output Format

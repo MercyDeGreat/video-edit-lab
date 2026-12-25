@@ -7,8 +7,8 @@ description: Use when turning 16:9 podcasts, interviews, webinars, or horizontal
 Use this skill when repurposing horizontal `16:9` podcasts, interviews, webinars, or YouTube episodes into standalone `9:16` vertical clips (`1080x1920`, 25–65s) engineered to perform natively on TikTok, Instagram Reels, YouTube Shorts, and X.
 
 ## Technique Families
-- **F-PIP-CANVAS-ALTERNATION** — Switching smoothly between full-frame single speaker, 2-up vertical split-screen, and B-roll/graphic overlays.
-- **F-PROOF-FIRST-REEL** — Extracting the sharpest 3-second peak insight or emotional climax to open the clip cold.
+- **F-PIP-CANVAS-ALTERNATION**, Switching smoothly between full-frame single speaker, 2-up vertical split-screen, and B-roll/graphic overlays.
+- **F-PROOF-FIRST-REEL**, Extracting the sharpest 3-second peak insight or emotional climax to open the clip cold.
 
 ## Key Techniques
 - **Clip Selection (The Self-Contained Arc Test):**
@@ -19,9 +19,9 @@ Use this skill when repurposing horizontal `16:9` podcasts, interviews, webinars
   - **2-Person Conversation:** Do NOT use nauseating auto-pan camera tracking that whips left/right on every 'yeah/uh-huh'. Instead, use **hard camera-switch cuts** between Speaker A (`9:16` crop), Speaker B (`9:16` crop), and a **Stacked 50/50 Vertical Split-Screen** during rapid back-and-forth banter or key reactions.
 - **Platform UI Safe-Zone Architecture & Real Creator Captions (`1080x1920`):**
   - Keep all faces, captions, and visual focal points strictly outside platform UI overlays:
-    - **Top exclusion:** `0–14%` (`0–270 px`) — status bar, Following/For You tabs.
-    - **Bottom exclusion:** `76–100%` (`1460–1920 px`) — username, caption text, audio ticker.
-    - **Right-edge exclusion:** `82–100%` (`885–1080 px`) from `45%–85%` height — Like/Comment/Bookmark/Share icons.
+    - **Top exclusion:** `0–14%` (`0–270 px`), status bar, Following/For You tabs.
+    - **Bottom exclusion:** `76–100%` (`1460–1920 px`), username, caption text, audio ticker.
+    - **Right-edge exclusion:** `82–100%` (`885–1080 px`) from `45%–85%` height, Like/Comment/Bookmark/Share icons.
   - **Single-speaker caption anchor band:** **`66%–70%` from top** (`Y = 1265–1345 px`), centered horizontally with `80 px` left/right padding.
   - **50/50 Split-Screen Caption Seam Rule:** During a stacked 50/50 vertical split-screen, move captions onto the **center horizontal divider seam (`Y = 870–1050 px`)** instead of single-speaker height, so neither Speaker A's chin nor Speaker B's face is obstructed.
   - **Zero AI-Slop Caption Styling:** Use clean `Montserrat ExtraBold` or `Inter Bold` (`76–92 px`, 2–4 words per chunk) with a soft multi-pass drop shadow and **no opaque dark pill boxes, neon green badges, or pastel face-blocking name blocks**.
