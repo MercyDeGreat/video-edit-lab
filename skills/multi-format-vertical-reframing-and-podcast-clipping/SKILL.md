@@ -1,5 +1,5 @@
 ---
-name: Multi-Format Vertical Reframing & Podcast Clipping
+name: multi-format-vertical-reframing-and-podcast-clipping
 description: Use when turning 16:9 podcasts, interviews, webinars, or horizontal YouTube episodes into viral 9:16 vertical clips using active-speaker reframing, 2-up vertical split screens, clean creator captions, and strict TikTok/Reels/Shorts UI safe-zone discipline.
 ---
 

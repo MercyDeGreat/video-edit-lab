@@ -1,5 +1,5 @@
 ---
-name: AI Rotoscoping, Depth & Point-Tracking VFX
+name: ai-rotoscoping-depth-point-tracking-vfx
 description: Named "AI Rotoscoping, Depth & Point-Tracking VFX". Use when creating clean subject masks, true Z-depth text-behind-subject reveals, camera-locked 3D callouts, screen replacements, or background swaps using SAM 2 segmentation, Depth Anything V2 depth maps, and CoTracker dense point tracking.
 ---
 

@@ -1,5 +1,5 @@
 ---
-name: Long-Form YouTube Retention Architecture
+name: long-form-youtube-retention-architecture
 description: Use when structuring and pacing 8–30 minute YouTube videos with open loops, escalation ladders, mid-video re-hooks, visual chapter resets, and cliff-free endings.
 ---
 

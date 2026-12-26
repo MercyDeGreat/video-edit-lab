@@ -1,5 +1,5 @@
 ---
-name: Seamless Masking & Match Cuts
+name: seamless-masking-and-match-cuts
 description: Named "Seamless Masking & Match Cuts". Use when connecting scenes invisibly via motion-peak match-on-action cuts, 6–10f directional shutter-blur whip pans, object/door wipes, portal zooms, and SAM2/MediaPipe foreground cutout pre-laps.
 ---
 

@@ -4,7 +4,7 @@
 
 Created by [@MercyDeGreat](https://github.com/MercyDeGreat).
 
-Video Edit Lab gives your AI assistant real editorial taste (32 step-by-step editing playbooks), 10 ready-to-use Style Cards (`styles/`), 10 runnable Python tools, and a 115-sound real foley catalog. It works with **CapCut, Premiere Pro, DaVinci Resolve, Final Cut Pro, After Effects**, or direct code (`ffmpeg` / Remotion).
+Video Edit Lab gives your AI assistant real editorial taste (32 step-by-step editing playbooks), 10 ready-to-use Style Cards (`styles/`), 13 runnable Python tools, and a 115-sound real foley catalog. It works with **CapCut, Premiere Pro, DaVinci Resolve, Final Cut Pro, After Effects**, or direct code (`ffmpeg` / Remotion).
 
 ---
 
@@ -14,7 +14,11 @@ Video Edit Lab gives your AI assistant real editorial taste (32 step-by-step edi
 
 Works with **Claude Code, Cursor, Codex, or Grok Bot**.
 
-1. Install all 32 skills, 10 Style Cards, the root `SKILL.md` router, and 10 scripts in one command:
+1. Install with the standard skills CLI (discovers all 32 craft skills plus the `video-edit-lab` router):
+   ```bash
+   npx skills add MercyDeGreat/video-edit-lab
+   ```
+   The skills CLI installs skill folders. To also copy the 10 Style Cards (`styles/`) and 13 Python tools (`scripts/`) next to them, use the bundled installer instead:
    ```bash
    git clone https://github.com/MercyDeGreat/video-edit-lab.git && cd video-edit-lab && ./install.sh --claude
    ```
@@ -25,7 +29,7 @@ Works with **Claude Code, Cursor, Codex, or Grok Bot**.
    - *"Study `reference.mp4` and recut my clips to match its beat and pacing, with zero AI overlays."*
    - *"Clean up the audio and cut out dead air and retakes from `talking_head.mp4` using `editorial-talking-head`."*
 
-Your assistant automatically routes through `SKILL.md`, picks the right playbooks from `skills/`, loads the matching preset from `styles/`, and runs the tools in `scripts/`.
+Your assistant automatically routes through `skills/video-edit-lab/SKILL.md`, picks the right playbooks from `skills/`, loads the matching preset from `styles/`, and runs the tools in `scripts/`.
 
 ### Option 2: Run the 1-command studio pipeline
 
@@ -33,6 +37,7 @@ If you want to run everything yourself from the terminal:
 
 ```bash
 pip install -r scripts/requirements.txt
+python3 scripts/doctor.py   # one-second setup check with install hints
 
 python3 scripts/run_pipeline.py \
   --clips ./my_clips \
@@ -113,13 +118,16 @@ Every master below was built end-to-end with Video Edit Lab, passed **8/8 `audit
 Click any section below to inspect the full technical toolkit.
 
 <details>
-<summary><strong>10 Runnable Python CLI Tools (scripts/)</strong></summary>
+<summary><strong>13 Runnable Python CLI Tools (scripts/)</strong></summary>
 
 Full copy-paste commands live in [scripts/README.md](scripts/README.md).
 
 | Script | What it does |
 |---|---|
-| [scripts/run_pipeline.py](scripts/run_pipeline.py) | **1-command master pipeline:** runs reference analysis, music selection, 3D LUT grade, editable timeline export, alpha lower-third, `-14 LUFS` master render, and automatic QA in one go. |
+| [scripts/doctor.py](scripts/doctor.py) | **1-second preflight setup check:** verifies Python, `ffmpeg`, `ffprobe`, and the Python packages, lists optional extras (OpenTimelineIO, Whisper, Node.js, Chrome) with one-line install hints, and supports `--json`. |
+| [scripts/recreate_style.py](scripts/recreate_style.py) | **1-command reference style recreation:** extracts any reference video's pacing, beat map, motion energy, and color mood, scores your raw clips for sharpness and action peaks, auto-crops baked-in letterbox or pillarbox bars, and renders an original remix MP4 + `.otio`/`.fcpxml`/`.edl` timeline + contact sheet. |
+| [scripts/kinetic_fx.py](scripts/kinetic_fx.py) | **Studio kinetic FX engine:** renders smooth S-curve velocity speed ramps (optical-flow slow-mo + shutter motion blur), beat-synced punch-zooms, damped impact camera shake (zero black borders), warm optical halation flash hits, and directional whip blur. |
+| [scripts/run_pipeline.py](scripts/run_pipeline.py) | **1-command master pipeline:** runs reference analysis, music selection, optional kinetic FX (`--fx`), 3D LUT grade, editable timeline export, alpha lower-third, `-14 LUFS` master render, and automatic QA in one go. |
 | [scripts/analyze_reference.py](scripts/analyze_reference.py) | Measures any reference video's cuts, pacing, BPM, loudness, and recommended beat-sync style. |
 | [scripts/export_otio.py](scripts/export_otio.py) | Exports editable `.otio`, `.fcpxml`, and `.edl` timelines for DaVinci Resolve, Premiere Pro, and Final Cut Pro. |
 | [scripts/rough_cut_paper_edit.py](scripts/rough_cut_paper_edit.py) | Removes dead air and retakes from long talking-head footage and outputs a readable cut list + EDL. |
@@ -190,20 +198,24 @@ Full copy-paste commands live in [scripts/README.md](scripts/README.md).
 ```
 video-edit-lab/
 ├── README.md
-├── SKILL.md                   (Unified root skill router)
 ├── install.sh                 (1-line installer for Claude Code, Cursor & Codex)
 ├── LICENSE
 ├── docs/
 │   └── sound_library_catalog.md
 ├── examples/
 │   ├── vel_teaser_9s_contact_sheet.jpg
-│   └── tech_hype_15_contact_sheet.jpg
+│   ├── tech_hype_15_contact_sheet.jpg
+│   ├── kinetic_fx_contact_sheet.jpg
+│   └── recreate_style_contact_sheet.jpg
 ├── styles/
 │   ├── README.md
 │   └── <style-id>/            (10 verified Style Cards: style.json + style.md)
 ├── scripts/
 │   ├── README.md
 │   ├── requirements.txt
+│   ├── doctor.py
+│   ├── recreate_style.py
+│   ├── kinetic_fx.py
 │   ├── run_pipeline.py
 │   ├── analyze_reference.py
 │   ├── export_otio.py
@@ -221,6 +233,8 @@ video-edit-lab/
 │   ├── flagship_qa_contact_sheet.jpg
 │   └── qa_major_v3_sheet.jpg
 └── skills/
+    ├── video-edit-lab/        (Unified skill router: SKILL.md)
+    │   └── SKILL.md
     └── <skill-slug>/          (32 editing craft skills)
         └── SKILL.md
 ```

@@ -1,5 +1,5 @@
 ---
-name: Film Halation & Tactile Texture Finishing
+name: film-halation-tactile-texture-finishing
 description: Use as the final visual finishing pass on any edited video, UI launch film, documentary collage, or hybrid montage to eliminate sterile digital flatness using zero-plugin planar-RGB Kodak Vision3 halation, split luma/chroma grain, subtle optical aberration, and 8–12 fps tactile paper texture.
 ---
 

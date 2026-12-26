@@ -1,5 +1,5 @@
 ---
-name: Adaptive Audio-Visual Rhythm & Beat-Sync Director
+name: adaptive-audio-visual-rhythm-and-beat-sync-director
 description: Use when selecting the exact cut-sync law, pacing curve, and motion rhythm for any edit (music montage, dark-UI promo, talking-head tutorial, beauty reel, or transition pack) and verifying sync lift.
 ---
 

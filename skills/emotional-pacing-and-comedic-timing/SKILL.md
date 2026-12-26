@@ -1,5 +1,5 @@
 ---
-name: Emotional Pacing & Comedic Timing
+name: emotional-pacing-and-comedic-timing
 description: Use when editing human stories, vlogs, comedy, or interviews where strategic silence, reaction L-cuts, music drop-outs, and micro-expression timing create real emotion.
 ---
 

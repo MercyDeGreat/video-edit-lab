@@ -1,5 +1,5 @@
 ---
-name: First-3-Second Viral Hook Architect
+name: first-3-second-viral-hook-architect
 description: Use when crafting the opening 0–3 seconds of any social video, promo, or tutorial to pair frame-1 visual proof, a bold curiosity/outcome headline, and an instant audio pickup.
 ---
 

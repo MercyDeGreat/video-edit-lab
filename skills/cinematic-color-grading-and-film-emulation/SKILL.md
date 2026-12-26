@@ -1,5 +1,5 @@
 ---
-name: Cinematic Color Grading & Film Emulation
+name: cinematic-color-grading-and-film-emulation
 description: Named "Cinematic Color Grading & Film Emulation". Use when managing real camera LOG footage (S-Log3, C-Log3, Apple Log, V-Log, ARRI LogC4), working in ACEScct or DaVinci Wide Gamut, verifying exposure and skin tones on Waveform and Vectorscope (123-degree line), building 3D .cube LUTs, and applying zero-plugin Kodak Vision3 halation, split luma/chroma grain, and optical finishing.
 ---
 

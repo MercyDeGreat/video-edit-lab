@@ -1,5 +1,5 @@
 ---
-name: Talking-Head Retention Overlays
+name: talking-head-retention-overlays
 description: Use when planning or editing talking-head tutorials, explainers, and creator clips with human-editor-grade captions (soft-shadow clean sans, zero AI boxes), Vox-style editorial lower-thirds, eye-line punch-ins, and natural visual resets.
 ---
 

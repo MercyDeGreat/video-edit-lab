@@ -2,7 +2,8 @@
 set -euo pipefail
 
 # Video Edit Lab 1-Line Installer
-# Installs SKILL.md, skills/, styles/, and scripts/ into Claude Code, Cursor, Codex, or a custom directory.
+# Installs skills/ (including the skills/video-edit-lab/SKILL.md router), styles/, and scripts/
+# into Claude Code, Cursor, Codex, or a custom directory.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILL_NAME="video-edit-lab"
@@ -117,7 +118,7 @@ for t in "${TARGETS[@]}"; do
 done
 
 verify_repo_sources() {
-  for req in "SKILL.md" "skills" "styles" "scripts"; do
+  for req in "skills/video-edit-lab/SKILL.md" "skills" "styles" "scripts"; do
     if [[ ! -e "${SCRIPT_DIR}/${req}" ]]; then
       echo "Error: Missing required source '${req}' in ${SCRIPT_DIR}" >&2
       exit 1
@@ -132,7 +133,6 @@ install_to_target() {
   # Clean only Video Edit Lab managed entries inside dest (never touch unrelated parent/sibling files)
   rm -rf "${dest}/SKILL.md" "${dest}/skills" "${dest}/styles" "${dest}/scripts"
 
-  cp "${SCRIPT_DIR}/SKILL.md" "${dest}/SKILL.md"
   cp -R "${SCRIPT_DIR}/skills" "${dest}/skills"
   cp -R "${SCRIPT_DIR}/styles" "${dest}/styles"
   cp -R "${SCRIPT_DIR}/scripts" "${dest}/scripts"
@@ -143,7 +143,7 @@ install_to_target() {
   script_count="$(find "${dest}/scripts" -maxdepth 1 -name "*.py" | wc -l | tr -d ' ')"
 
   echo "[OK] Installed Video Edit Lab -> ${dest}"
-  echo "     Loaded: SKILL.md router, ${skill_count} skills, ${style_count} style cards, ${script_count} Python scripts"
+  echo "     Loaded: ${skill_count} skills (including the video-edit-lab router), ${style_count} style cards, ${script_count} Python scripts"
 }
 
 uninstall_from_target() {

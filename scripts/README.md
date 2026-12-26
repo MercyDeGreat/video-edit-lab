@@ -1,6 +1,6 @@
 # Video Edit Lab: Executable CLI Scripts Toolkit
 
-Nine deterministic Python CLI tools built by Video Edit Lab (`@MercyDeGreat`) to pair the 32 editorial skills with real, repeatable post-production execution: reference analysis, editable NLE timeline interchange, transcript rough cuts, automated post-render QC, 33x33x33 `.cube` 3D LUT generation, virtual-clock ProRes 4444 alpha motion rendering, final-mix speech listen-back QA, side-by-side reference comparison, and persistent asset/style library management.
+Thirteen deterministic Python CLI tools built by Video Edit Lab (`@MercyDeGreat`) to pair the 32 editorial skills with real, repeatable post-production execution: reference analysis, editable NLE timeline interchange, transcript rough cuts, automated post-render QC, 33x33x33 `.cube` 3D LUT generation, virtual-clock ProRes 4444 alpha motion rendering, final-mix speech listen-back QA, side-by-side reference comparison, and persistent asset/style library management.
 
 ## Setup
 
@@ -128,4 +128,31 @@ python3 scripts/asset_library.py add-style --from-json out/ref_report.json --nam
 python3 scripts/asset_library.py search --family music --bpm-min 90 --bpm-max 135 --exclude-recent 3
 python3 scripts/asset_library.py mark-used --id M01 --project "launch_film_v1"
 python3 scripts/asset_library.py stats
+```
+
+## 10. Studio Kinetic FX Engine (`kinetic_fx.py`)
+
+Renders smooth C2 S-curve velocity speed ramps with optical-flow slow motion and 180-degree shutter motion blur, beat-synced punch-zooms, damped impact camera shake with automatic overscale (zero black borders), warm highlights-only halation flash hits, and directional whip blur. Also available inside `run_pipeline.py` via `--fx` or a per-shot `"fx"` list.
+
+```bash
+python3 scripts/kinetic_fx.py --input clip.mp4 --output out/ramp.mp4 \
+  --fx velocity_ramp,punch_zoom --duration 1.5 --fps 24
+```
+
+## 11. 1-Command Reference Style Recreation (`recreate_style.py`)
+
+Give it any reference video plus a folder of your own raw clips or photos. It extracts the reference pacing, beat map, motion energy, and color mood, scores every clip for sharpness, action peaks, and exposure, auto-crops baked-in letterbox or pillarbox bars (recorded as `crop` in `clip_intelligence.json`), and renders an original remix MP4 plus editable `.otio`, `.fcpxml`, and `.edl` timelines and a contact sheet. Zero pixels of the reference are copied.
+
+```bash
+python3 scripts/recreate_style.py --reference reference.mp4 --clips ./my_clips \
+  --music ./music.mp3 --output out/recreate
+```
+
+## 12. Preflight Setup Checker (`doctor.py`)
+
+Checks Python, `ffmpeg`, `ffprobe`, core Python packages, and optional extras (OpenTimelineIO, Whisper, Node.js, Chrome) in about one second, with one-line install hints. Supports `--json`. Exits `0` when all required components are present, `1` otherwise.
+
+```bash
+python3 scripts/doctor.py
+python3 scripts/doctor.py --json
 ```

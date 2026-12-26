@@ -1,5 +1,5 @@
 ---
-name: Kinetic Typography & Lyric Depth Editing
+name: kinetic-typography-and-lyric-depth-editing
 description: Named "Kinetic Typography & Lyric Depth Editing". Use when creating Apple-style black/white beat-flip typography, spring-overshoot word staggers, music lyric edits, and foreground depth-masked text-behind-subject reveals.
 ---
 

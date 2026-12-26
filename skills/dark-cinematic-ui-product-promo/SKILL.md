@@ -1,5 +1,5 @@
 ---
-name: Dark Cinematic UI Product Promo
+name: dark-cinematic-ui-product-promo
 description: Named "Dark Cinematic UI Product Promo". Use when designing or editing 30–90s studio-grade UI product launch films and software promos (Apple, Linear, Stripe, Arc, Figma, Notion aesthetic) with real high-res 2x product captures, 3D perspective camera rigs, registered cursors, editorial typography, generous negative space, and beat-locked reveals.
 ---
 

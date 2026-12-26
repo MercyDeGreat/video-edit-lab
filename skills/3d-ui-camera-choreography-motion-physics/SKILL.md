@@ -1,5 +1,5 @@
 ---
-name: 3D UI Camera Choreography & Motion Physics
+name: 3d-ui-camera-choreography-motion-physics
 description: Use when animating software interfaces, web apps, dashboards, or mobile products in Remotion, Playwright/Chromium, or CapCut/After Effects, upgrading flat 2D screen captures into studio-grade Linear/Figma/Stripe 3D launch cinematography with spring physics and camera-registered cursors.
 ---
 

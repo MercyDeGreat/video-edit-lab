@@ -1,5 +1,5 @@
 ---
-name: Cinematic Sound Design & Foley Mixing
+name: cinematic-sound-design-and-foley-mixing
 description: Named "Cinematic Sound Design & Foley Mixing". Use when building immersive 4-stem audio mixes from a curated 100+ real sound library with zero single-track reuse, sculpted dynamic range (LRA 6–9 LU), tactile UI clicks and foley, 150–350 ms pre-drop silence notches, 60 Hz sub-drops, and -14 LUFS mastering.
 ---
 

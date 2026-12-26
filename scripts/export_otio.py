@@ -103,21 +103,21 @@ def build_demo_plan() -> Dict[str, Any]:
             "V1_A_ROLL": [
                 {
                     "name": "Hook_Talking_Head_A01",
-                    "media_path": "/workspace/major_skills_v3_ba/08_talking-head-jcut-clean-captions.mp4",
+                    "media_path": "./showcase/08_talking-head-jcut-clean-captions.mp4",
                     "source_in_s": 0.0,
                     "duration_s": 3.0,
                     "timeline_in_s": 0.0,
                 },
                 {
                     "name": "Core_Demo_A02",
-                    "media_path": "/workspace/major_skills_v3_ba/01_3d-ui-camera-choreography-promo.mp4",
+                    "media_path": "./showcase/01_3d-ui-camera-choreography-promo.mp4",
                     "source_in_s": 2.0,
                     "duration_s": 4.5,
                     "timeline_in_s": 3.0,
                 },
                 {
                     "name": "Velocity_Payoff_A03",
-                    "media_path": "/workspace/major_skills_v3_ba/03_beat-sync-velocity-hit-frames.mp4",
+                    "media_path": "./showcase/03_beat-sync-velocity-hit-frames.mp4",
                     "source_in_s": 1.0,
                     "duration_s": 5.0,
                     "timeline_in_s": 7.5,
@@ -126,7 +126,7 @@ def build_demo_plan() -> Dict[str, Any]:
             "V2_B_ROLL": [
                 {
                     "name": "UI_Zoom_Insert_B01",
-                    "media_path": "/workspace/major_skills_v3_ba/01_3d-ui-camera-choreography-promo.mp4",
+                    "media_path": "./showcase/01_3d-ui-camera-choreography-promo.mp4",
                     "source_in_s": 6.5,
                     "duration_s": 2.5,
                     "timeline_in_s": 4.0,
@@ -135,7 +135,7 @@ def build_demo_plan() -> Dict[str, Any]:
             "V3_GRAPHICS": [
                 {
                     "name": "Kinetic_Title_Card_G01",
-                    "media_path": "/workspace/major_skills_v3_ba/05_kinetic-type-depth-masking.mp4",
+                    "media_path": "./showcase/05_kinetic-type-depth-masking.mp4",
                     "source_in_s": 6.0,
                     "duration_s": 2.0,
                     "timeline_in_s": 7.5,
@@ -144,7 +144,7 @@ def build_demo_plan() -> Dict[str, Any]:
             "A1_DIALOGUE": [
                 {
                     "name": "VO_Hook_Clean",
-                    "media_path": "/workspace/major_skills_v3_ba/08_talking-head-jcut-clean-captions.mp4",
+                    "media_path": "./showcase/08_talking-head-jcut-clean-captions.mp4",
                     "source_in_s": 0.0,
                     "duration_s": 3.0,
                     "timeline_in_s": 0.0,
@@ -153,14 +153,14 @@ def build_demo_plan() -> Dict[str, Any]:
             "A3_FOLEY_SFX": [
                 {
                     "name": "UI_Click_Select",
-                    "media_path": "/workspace/sound_library_100/02_ui_mechanical_clicks/ui_mouse_click.wav",
+                    "media_path": "./sound_library/02_ui_mechanical_clicks/ui_mouse_click.wav",
                     "source_in_s": 0.0,
                     "duration_s": 0.5,
                     "timeline_in_s": 3.0,
                 },
                 {
                     "name": "Sub_Drop_Impact",
-                    "media_path": "/workspace/sound_library_100/05_impacts_subdrops_risers/cinema_boom.wav",
+                    "media_path": "./sound_library/05_impacts_subdrops_risers/cinema_boom.wav",
                     "source_in_s": 0.0,
                     "duration_s": 1.5,
                     "timeline_in_s": 7.5,
@@ -169,7 +169,7 @@ def build_demo_plan() -> Dict[str, Any]:
             "A5_AMBIENCE": [
                 {
                     "name": "Studio_Room_Tone_Bed",
-                    "media_path": "/workspace/sound_library_100/07_location_ambiences/office_room_tone.wav",
+                    "media_path": "./sound_library/07_location_ambiences/office_room_tone.wav",
                     "source_in_s": 0.0,
                     "duration_s": 12.5,
                     "timeline_in_s": 0.0,
@@ -178,14 +178,14 @@ def build_demo_plan() -> Dict[str, Any]:
             "A7_MUSIC": [
                 {
                     "name": "Music_Bed_PreDrop",
-                    "media_path": "/workspace/sound_library_100/01_music_beds/deep_urban.mp3",
+                    "media_path": "./sound_library/01_music_beds/deep_urban.mp3",
                     "source_in_s": 0.0,
                     "duration_s": 7.25,
                     "timeline_in_s": 0.0,
                 },
                 {
                     "name": "Music_Bed_Drop_Payoff",
-                    "media_path": "/workspace/sound_library_100/01_music_beds/deep_urban.mp3",
+                    "media_path": "./sound_library/01_music_beds/deep_urban.mp3",
                     "source_in_s": 7.5,
                     "duration_s": 5.0,
                     "timeline_in_s": 7.5,

@@ -1,5 +1,5 @@
 ---
-name: AI-Hybrid Footage Integration (Zero AI Slop)
+name: ai-hybrid-footage-integration-zero-ai-slop
 description: Use when blending real camera footage with AI-generated B-roll, VFX extensions, or code-driven motion graphics so seams vanish and zero AI slop survives.
 ---
 

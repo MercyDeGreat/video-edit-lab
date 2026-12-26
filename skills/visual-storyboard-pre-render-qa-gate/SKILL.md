@@ -1,5 +1,5 @@
 ---
-name: Visual Storyboard Pre-Render QA Gate
+name: visual-storyboard-pre-render-qa-gate
 description: Use before rendering any AI-assisted, code-based (Remotion/ffmpeg), or complex CapCut edit to visually audit for AI-slop overlays, typography craft, caption safe zones, contrast, and pacing in seconds before committing render time.
 ---
 

@@ -1,5 +1,5 @@
 ---
-name: Before-and-After Proof Cuts
+name: before-and-after-proof-cuts
 description: Use when building raw-vs-edited, workflow speed, or visual transformation comparisons to prove results quickly and boost early retention.
 ---
 

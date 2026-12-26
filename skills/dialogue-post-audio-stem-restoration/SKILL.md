@@ -1,5 +1,5 @@
 ---
-name: Dialogue Post-Audio & Stem Restoration
+name: dialogue-post-audio-stem-restoration
 description: Named "Dialogue Post-Audio & Stem Restoration". Use when salvaging noisy location dialogue, removing room echo and background music via DeepFilterNet/RNNoise/Demucs, leveling multi-speaker recordings, fixing sibilance and plosives, and preparing broadcast-clean voice stems before foley and music mixing.
 ---
 

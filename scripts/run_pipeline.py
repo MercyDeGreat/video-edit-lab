@@ -356,20 +356,45 @@ def render_master(
     """Assemble video timeline, grade, alpha composite, mix audio, and 2-pass -14 LUFS master."""
     tmp_dir = Path(tempfile.mkdtemp(prefix="vel_pipe_render_"))
     try:
-        # 1. Assemble visual timeline
+        # 1. Assemble visual timeline (with optional per-shot kinetic FX via kinetic_fx.py)
         v_inputs: List[str] = []
         v_filters: List[str] = []
+        kinetic_mod = None
+        if any(seg.get("fx") for seg in segments):
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import kinetic_fx as kinetic_mod  # type: ignore
+
         for idx, seg in enumerate(segments):
-            v_inputs.extend([
-                "-ss", f"{seg['source_in_s']:.4f}",
-                "-t", f"{seg['duration_s']:.4f}",
-                "-i", seg["media_path"],
-            ])
-            v_filters.append(
-                f"[{idx}:v]"
-                f"scale={width}:{height}:force_original_aspect_ratio=increase,"
-                f"crop={width}:{height},setsar=1,fps={fps},format=yuv420p,setpts=PTS-STARTPTS[v{idx}]"
-            )
+            seg_fx = seg.get("fx") or []
+            if seg_fx and kinetic_mod is not None:
+                fx_out = tmp_dir / f"fx_seg_{idx:03d}.mp4"
+                fx_params = seg.get("fx_params") or {}
+                kinetic_mod.render_kinetic_segment(
+                    input_path=Path(seg["media_path"]),
+                    output_path=fx_out,
+                    effects=seg_fx,
+                    source_in_s=float(seg["source_in_s"]),
+                    output_duration_s=float(seg["duration_s"]),
+                    width=width,
+                    height=height,
+                    fps=fps,
+                    **fx_params,
+                )
+                v_inputs.extend(["-i", str(fx_out)])
+                v_filters.append(
+                    f"[{idx}:v]setsar=1,fps={fps},format=yuv420p,setpts=PTS-STARTPTS[v{idx}]"
+                )
+            else:
+                v_inputs.extend([
+                    "-ss", f"{seg['source_in_s']:.4f}",
+                    "-t", f"{seg['duration_s']:.4f}",
+                    "-i", seg["media_path"],
+                ])
+                v_filters.append(
+                    f"[{idx}:v]"
+                    f"scale={width}:{height}:force_original_aspect_ratio=increase,"
+                    f"crop={width}:{height},setsar=1,fps={fps},format=yuv420p,setpts=PTS-STARTPTS[v{idx}]"
+                )
 
         concat_inputs = "".join(f"[v{i}]" for i in range(len(segments)))
         v_filters.append(f"{concat_inputs}concat=n={len(segments)}:v=1:a=0[vbase]")
@@ -640,6 +665,7 @@ def main() -> int:
     parser.add_argument("--fps", type=float, default=24.0, help="Target CFR frame rate (default: 24)")
     parser.add_argument("--max-duration", type=float, help="Optional maximum total edit duration in seconds")
     parser.add_argument("--target-lufs", type=float, default=-14.0, help="Target integrated loudness in LUFS (default: -14.0)")
+    parser.add_argument("--fx", default="none", help="Optional kinetic FX via kinetic_fx.py: none, auto, or comma-separated (velocity_ramp,punch_zoom,impact_shake,flash_hit,directional_blur)")
     parser.add_argument("--no-whisper", action="store_true", help="Pass --no-whisper to mix_listen_qa.py")
     args = parser.parse_args()
 
@@ -804,6 +830,23 @@ def main() -> int:
         clip_offsets[c["path"]] = round(src_in + seg_dur, 4)
 
         seg_name = f"Shot_{len(segments) + 1:02d}_{Path(c['name']).stem[:24]}"
+        shot_fx: List[str] = []
+        fx_mode = (args.fx or "none").strip().lower()
+        if fx_mode == "auto":
+            s_idx = len(segments)
+            if s_idx == 1:
+                shot_fx = ["punch_zoom"]
+            elif s_idx == 2:
+                shot_fx = ["velocity_ramp", "punch_zoom"]
+            elif s_idx == 3:
+                shot_fx = ["impact_shake", "flash_hit"]
+            elif s_idx > 3 and s_idx % 3 == 0:
+                shot_fx = ["velocity_ramp"]
+            elif s_idx > 3 and s_idx % 2 == 1:
+                shot_fx = ["punch_zoom"]
+        elif fx_mode not in ("", "none"):
+            shot_fx = [x.strip() for x in fx_mode.split(",") if x.strip()]
+
         seg_item = {
             "name": seg_name,
             "media_path": c["path"],
@@ -811,9 +854,10 @@ def main() -> int:
             "duration_s": round(seg_dur, 4),
             "timeline_in_s": round(cursor_s, 4),
             "has_audio": c["has_audio"],
+            "fx": shot_fx,
         }
         segments.append(seg_item)
-        v1_clips.append({k: v for k, v in seg_item.items() if k != "has_audio"})
+        v1_clips.append({k: v for k, v in seg_item.items() if k not in ("has_audio", "fx", "fx_params")})
         if c["has_audio"]:
             a1_clips.append({
                 "name": f"Audio_{len(segments):02d}_{Path(c['name']).stem[:20]}",
@@ -1064,6 +1108,7 @@ def main() -> int:
             "height": height,
             "fps": fps,
             "lut_preset": args.lut_preset,
+            "fx": args.fx,
             "title": args.title,
             "subtitle": args.subtitle,
             "max_duration": args.max_duration,

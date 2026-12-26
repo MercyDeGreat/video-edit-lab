@@ -1,5 +1,5 @@
 ---
-name: Seamless Loop & End-Card Retention Engineering
+name: seamless-loop-and-end-card-retention-engineering
 description: Use when engineering endings that push short-form average view duration past 100% via seamless audio/visual loops or keep long-form viewers clicking through clean musical end cards.
 ---
 

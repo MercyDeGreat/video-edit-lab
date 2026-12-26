@@ -1,5 +1,5 @@
 ---
-name: Screen-Recording & UI Zoom Choreography
+name: screen-recording-and-ui-zoom-choreography
 description: Use when editing mobile or desktop screen recordings of AI tools, terminals, web apps, or software demos with smooth ease-out UI zooms, clean studio window framing, speed-ramped dead-frame removal, and mobile-first readability.
 ---
 

@@ -1,5 +1,5 @@
 ---
-name: NLE Timeline Interchange (OTIO, FCPXML, Resolve & Premiere)
+name: nle-timeline-interchange-otio-fcpxml-resolve-premiere
 description: Named "NLE Timeline Interchange (OTIO, FCPXML, Resolve & Premiere)". Use when exporting any Video Edit Lab edit plan, beat map, or rough cut into a real, non-destructive editable timeline (.otio, .fcpxml, CMX 3600 .edl, or live DaVinci Resolve / Premiere Pro MCP project) instead of a baked MP4.
 ---
 

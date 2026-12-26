@@ -1,5 +1,5 @@
 ---
-name: Beat-Sync Velocity & Speed Ramps
+name: beat-sync-velocity-and-speed-ramps
 description: Named "Beat-Sync Velocity & Speed Ramps". Use when editing music-driven reels, sports/car/action montages, or hype cuts with cubic U-curve speed ramps, 1–2 frame impact hit-frames, accelerating ASL curves, and >=6-sample 180° shutter motion blur locked to audio transients.
 ---
 

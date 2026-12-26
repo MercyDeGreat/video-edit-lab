@@ -1,5 +1,5 @@
 ---
-name: Documentary Collage, Map & Data Animation
+name: documentary-collage-map-and-data-animation
 description: Named "Documentary Collage, Map & Data Animation". Use when turning research, history, finance, or explainers into tactile Vox/Johnny Harris paper collages with overlapping white-bordered cutouts, bold geometric anchors, 10 fps paper jitter, highlighter sweeps, and animated maps.
 ---
 

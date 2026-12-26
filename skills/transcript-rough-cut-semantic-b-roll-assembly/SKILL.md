@@ -1,5 +1,5 @@
 ---
-name: Transcript Rough-Cut & Semantic B-Roll Assembly
+name: transcript-rough-cut-semantic-b-roll-assembly
 description: Named "Transcript Rough-Cut & Semantic B-Roll Assembly". Use when ingesting 15 to 120+ minutes of raw A-roll, multi-cam interviews, podcasts, or unorganized B-roll folders to produce a tight narrative paper edit, prune retakes and dead air, match semantic B-roll, and assemble a verified rough cut.
 ---
 

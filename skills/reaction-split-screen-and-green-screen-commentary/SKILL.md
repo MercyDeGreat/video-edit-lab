@@ -1,5 +1,5 @@
 ---
-name: Reaction, Split-Screen & Green-Screen Commentary
+name: reaction-split-screen-and-green-screen-commentary
 description: Use when editing commentary, breakdown, duet, or reaction videos with green-screen cutouts, picture-in-picture alternation, freeze-frame pointers, and dual-audio ducking.
 ---
 
