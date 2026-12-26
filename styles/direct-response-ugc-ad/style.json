@@ -1,0 +1,95 @@
+{
+  "id": "direct-response-ugc-ad",
+  "name": "Direct-Response UGC Ad",
+  "category": "Performance Marketing & UGC",
+  "aspect_ratios": [
+    "9:16"
+  ],
+  "fps": 30,
+  "measured_targets": {
+    "asl_seconds": "1.4 to 2.2s avg (0.8 to 1.2s rapid proof cuts in first 3 seconds)",
+    "cpm": "28 to 42 cuts/min",
+    "bpm_range": "105 to 125 BPM (light upbeat background groove, never overpowering voice)",
+    "lufs": -14,
+    "true_peak_dbtp": -1.5,
+    "lra_lu": "4.5 to 6.5 LU",
+    "beat_alignment_pct": "Speech-cadence led with tight 0-dead-air trim"
+  },
+  "palette": {
+    "background": "#121212",
+    "surface": "#FFFFFF",
+    "primary_text": "#FFFFFF",
+    "accent": "#FACC15",
+    "secondary_accent": "#22C55E",
+    "lut_preset": "none",
+    "notes": "Preserve authentic native smartphone exposure and natural daylight; over-graded cinema LUTs reduce UGC trust and CTR."
+  },
+  "typography": {
+    "headline_font": "Plus Jakarta Sans",
+    "body_font": "DM Sans",
+    "mono_or_accent_font": "Space Grotesk",
+    "weights": "800 ExtraBold hook banner, 700 Bold captions",
+    "casing": "Sentence case native social styling",
+    "notes": "Looks native to TikTok/Reels/Shorts feeds; clean high-contrast text without agency-corporate gloss or fake AI HUDs."
+  },
+  "caption_look": {
+    "enabled": true,
+    "font": "Plus Jakarta Sans",
+    "size_px_1080": 60,
+    "weight": "700",
+    "color": "#FFFFFF",
+    "highlight_color": "#FACC15",
+    "letter_spacing": "-0.01em",
+    "shadow": "0 3px 12px rgba(0,0,0,0.8)",
+    "alignment": "center",
+    "line_height": 1.12,
+    "vertical_position_pct": "66 to 70% height (Y 1265 to 1345 px safe zone)",
+    "words_per_group": "2 to 4 words (high-energy conversion cadence)",
+    "pause_break_ms": 150,
+    "exit_behavior": "Hard-kill exiting group; zero overlap"
+  },
+  "motion_physics": {
+    "easing_in": "Crisp 2-frame pop-in on proof callouts (scale 0.96 -> 1.0, zero overshoot wobble)",
+    "easing_out": "Hard cut on beat/clause",
+    "overlap_pct": "0%",
+    "landed_state": "Dead still so proof numbers and product demos are effortless to read",
+    "motion_blur_px": "0 px",
+    "transitions": [
+      "Hard cut directly into visual proof within frame 1 to 15",
+      "Split-screen or wipe before-and-after proof cut at 4 to 8 seconds",
+      "Tight J-cut trimming every breath > 150 ms to keep momentum high"
+    ]
+  },
+  "audio_stems": {
+    "dialogue_lufs": "-14.0 LUFS upfront crisp vocal presence (+2 dB @ 3.5 kHz clarity)",
+    "music_bed_db_under_vo": "-20 to -24 dB subtle upbeat bed",
+    "sfx_headroom_db": "+2 to +4 dB clean tactile pop/whoosh only on before/after proof reveals",
+    "foley_families": [
+      "real product handling foley (unboxing, clicks, pours)",
+      "subtle transition whooshes",
+      "soft tactile pop"
+    ],
+    "pre_drop_notch_ms": 0,
+    "transient_alignment": "Frame-1 audio starts at 0.00s (zero silent lead-in)"
+  },
+  "recommended_skills": [
+    "direct-response-ugc-and-vsl-conversion-editing",
+    "first-3-second-viral-hook-architect",
+    "before-and-after-proof-cuts",
+    "speech-j-cut-and-silence-trim-pacing",
+    "visual-storyboard-pre-render-qa-gate"
+  ],
+  "anti_slop_rules": [
+    "Frame 1 must never be empty or black; open on visual action, product in hand, or an immediate proof contrast.",
+    "Do not apply heavy cinema LUTs or fake AI neon borders that scream 'ad' and trigger instant scroll-past.",
+    "Keep all hook text and captions readable at 360 px phone width and clear of bottom/right platform UI.",
+    "Never fabricate fake reviews, fake metrics, or misleading before/after frames; use real product proof."
+  ],
+  "pipeline_flags": {
+    "aspect": "9:16",
+    "fps": 30,
+    "lut-preset": "none",
+    "target-lufs": -14,
+    "max-duration": 35
+  }
+}

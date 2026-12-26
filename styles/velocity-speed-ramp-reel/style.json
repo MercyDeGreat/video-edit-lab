@@ -1,0 +1,98 @@
+{
+  "id": "velocity-speed-ramp-reel",
+  "name": "Velocity Speed-Ramp Reel",
+  "category": "Automotive, Sports & Action",
+  "aspect_ratios": [
+    "9:16",
+    "16:9"
+  ],
+  "fps": 60,
+  "measured_targets": {
+    "asl_seconds": "0.75 to 1.40s avg (speed curves carry internal beat hits)",
+    "cpm": "42 to 75 cuts/min",
+    "bpm_range": "120 to 150 BPM (phonk, trap, electronic bass, or percussive hip-hop)",
+    "lufs": -14,
+    "true_peak_dbtp": -1.5,
+    "lra_lu": "5.5 to 8.0 LU",
+    "beat_alignment_pct": "95 to 100% (speed trough lands exactly on snare/bass hit)"
+  },
+  "palette": {
+    "background": "#090A0D",
+    "surface": "#14161D",
+    "primary_text": "#F4F4F5",
+    "accent": "#FF5A1F",
+    "secondary_accent": "#71717A",
+    "lut_preset": "dark_minimal_ui",
+    "notes": "High-microcontrast metallic sheen with deep asphalt blacks and rich tail-light/ember warm accents."
+  },
+  "typography": {
+    "headline_font": "Archivo Black",
+    "body_font": "Space Grotesk",
+    "mono_or_accent_font": "IBM Plex Mono",
+    "weights": "900 Black display opener, 600 SemiBold spec callout",
+    "casing": "UPPERCASE punchy single-word or 2-word opener",
+    "notes": "Keep typography ultra-minimal (1 opener frame or end stamp); let raw motion and speed curves own the frame."
+  },
+  "caption_look": {
+    "enabled": false,
+    "font": "Archivo Black",
+    "size_px_1080": 74,
+    "weight": "900",
+    "color": "#F4F4F5",
+    "highlight_color": "#FF5A1F",
+    "letter_spacing": "-0.02em",
+    "shadow": "0 4px 16px rgba(0,0,0,0.6)",
+    "alignment": "center",
+    "line_height": 0.98,
+    "vertical_position_pct": "50% (brief beat-hit title flash only)",
+    "words_per_group": "1 to 2 words max",
+    "pause_break_ms": 150,
+    "exit_behavior": "Hard cut on beat transient"
+  },
+  "motion_physics": {
+    "easing_in": "S-curve velocity ramp: 300 to 500% fast approach easing smoothly into 40% slow-mo trough on the beat",
+    "easing_out": "Accelerate back to 350% across the final 6 frames into the next directional cut",
+    "overlap_pct": "0% (cuts happen at peak camera velocity)",
+    "landed_state": "Silky 40% slow-motion hero hold during the beat trough",
+    "motion_blur_px": "15 to 20 px directional motion blur during 300%+ ramp peaks",
+    "transitions": [
+      "Match-on-action directional cut at peak whip velocity",
+      "Foreground wipe / pillar mask pass-through transition",
+      "1-frame subtle exposure punch (+0.35 EV decay over 4 frames) on major bass drops"
+    ]
+  },
+  "audio_stems": {
+    "dialogue_lufs": "N/A (engine/action nat-sound + music + foley)",
+    "music_bed_db_under_vo": "Full music bed with sidechained notch for real engine rev / impact hits",
+    "sfx_headroom_db": "+3 to +6 dB on whip whooshes, exhaust pops, and 60 Hz sub-drops",
+    "foley_families": [
+      "real engine/tire/sport nat sound",
+      "directional whip whooshes",
+      "metal/mechanical latches",
+      "60 Hz sub-drops",
+      "tension risers"
+    ],
+    "pre_drop_notch_ms": 180,
+    "transient_alignment": "Start fast speed-ramp approach 80 to 160 ms before the beat so the 40% slow-motion trough lands dead-on the hit"
+  },
+  "recommended_skills": [
+    "beat-sync-velocity-and-speed-ramps",
+    "seamless-masking-and-match-cuts",
+    "adaptive-audio-visual-rhythm-and-beat-sync-director",
+    "cinematic-sound-design-and-foley-mixing",
+    "seamless-loop-and-end-card-retention-engineering"
+  ],
+  "anti_slop_rules": [
+    "Source 60 fps or 120 fps clips for slow-motion troughs so optical flow never creates warped jelly artifacts.",
+    "Preserve real location nat sound (engine revs, shoe squeaks, wind) layered under the track rather than muting the footage completely.",
+    "Skip cheap preset glitch/RGB-split transitions; earn energy from real camera movement and velocity S-curves.",
+    "Engineer the final whip-out frame to match the opening frame for a clean seamless short-form loop."
+  ],
+  "pipeline_flags": {
+    "aspect": "9:16",
+    "fps": 60,
+    "lut-preset": "dark_minimal_ui",
+    "target-lufs": -14,
+    "max-duration": 18
+  }
+}

@@ -4,26 +4,28 @@
 
 Created by [@MercyDeGreat](https://github.com/MercyDeGreat).
 
-Video Edit Lab gives your AI assistant real editorial taste (32 step-by-step editing playbooks), 10 runnable Python tools, and a 115-sound real foley catalog. It works with **CapCut, Premiere Pro, DaVinci Resolve, Final Cut Pro, After Effects**, or direct code (`ffmpeg` / Remotion).
+Video Edit Lab gives your AI assistant real editorial taste (32 step-by-step editing playbooks), 10 ready-to-use Style Cards (`styles/`), 10 runnable Python tools, and a 115-sound real foley catalog. It works with **CapCut, Premiere Pro, DaVinci Resolve, Final Cut Pro, After Effects**, or direct code (`ffmpeg` / Remotion).
 
 ---
 
 ## Start in 60 seconds
 
-### Option 1: Use with an AI assistant (no coding needed)
+### Option 1: 1-line install for your AI assistant (no coding needed)
 
 Works with **Claude Code, Cursor, Codex, or Grok Bot**.
 
-1. Download the repo:
+1. Install all 32 skills, 10 Style Cards, the root `SKILL.md` router, and 10 scripts in one command:
    ```bash
-   git clone https://github.com/MercyDeGreat/video-edit-lab.git
+   git clone https://github.com/MercyDeGreat/video-edit-lab.git && cd video-edit-lab && ./install.sh --claude
    ```
-2. Open the folder in your AI assistant and ask in plain English:
-   - *"Edit the clips in `./my_clips` into a 30-second vertical reel with clean creator captions and no AI overlays."*
-   - *"Study `reference.mp4` and recut my clips to match its beat and pacing, then give me a DaVinci Resolve timeline."*
-   - *"Clean up the audio and cut out dead air and retakes from `talking_head.mp4`."*
+   *(Swap `--claude` for `--cursor`, `--codex`, or `--all`. Remove cleanly anytime with `./install.sh --uninstall --claude`.)*
 
-Your assistant automatically picks the right skill from `skills/` and runs the matching tools in `scripts/`.
+2. Ask your AI assistant in plain English:
+   - *"Edit the clips in `./my_clips` using the `tech-hype-montage` style card and give me an editable DaVinci Resolve timeline."*
+   - *"Study `reference.mp4` and recut my clips to match its beat and pacing, with zero AI overlays."*
+   - *"Clean up the audio and cut out dead air and retakes from `talking_head.mp4` using `editorial-talking-head`."*
+
+Your assistant automatically routes through `SKILL.md`, picks the right playbooks from `skills/`, loads the matching preset from `styles/`, and runs the tools in `scripts/`.
 
 ### Option 2: Run the 1-command studio pipeline
 
@@ -47,11 +49,42 @@ In one run, `./output` gets:
 
 ---
 
-## What the output looks like
+## 10 Ready-to-Use Style Cards (`styles/`)
 
-Every example below uses real footage, real 2x UI captures, real recorded sound effects, and zero neon pills or fake AI HUD overlays.
+Invoke any proven look by name. Each Style Card ships with machine-readable targets (`style.json`) and a full human production recipe (`style.md`) covering pacing, typography, caption safe zones, motion physics, and real foley. Full index: [styles/README.md](styles/README.md).
 
-### Flagship Film: *"CRAFT IN MOTION"* (36s)
+| Style Card | Format | FPS | Target Audio | Best For |
+|---|---|---|---|---|
+| [`tech-hype-montage`](styles/tech-hype-montage/style.md) | 16:9 / 9:16 | 24 | -14.9 LUFS, 4.4+ LU LRA | Accelerating beat-locked hardware & builder montages |
+| [`center-locked-icon-teaser`](styles/center-locked-icon-teaser/style.md) | 16:9 / 9:16 | 60 | -15.0 LUFS, 7.5 LU LRA | 9s pixel-locked brand teasers (2D motion + 3D plates) |
+| [`dark-cinema-product-launch`](styles/dark-cinema-product-launch/style.md) | 16:9 | 60 | -14.0 LUFS, 6 to 9 LU | Linear / Apple / Stripe style 3D UI software launch films |
+| [`editorial-talking-head`](styles/editorial-talking-head/style.md) | 16:9 / 9:16 | 24 | -14.0 LUFS, 100 ms J-cuts | Studio YouTube explainers & reviews (MKBHD / Cleo Abram craft) |
+| [`documentary-paper-collage`](styles/documentary-paper-collage/style.md) | 16:9 / 9:16 | 24 | -14.0 LUFS, paper foley | Tactile paper, newsprint highlighter & animated map explainers |
+| [`podcast-vertical-clip`](styles/podcast-vertical-clip/style.md) | 9:16 | 30 | -14.0 LUFS leveled voice | Active-speaker 9:16 podcast clips with safe-zone captions |
+| [`velocity-speed-ramp-reel`](styles/velocity-speed-ramp-reel/style.md) | 9:16 / 16:9 | 60 | -14.0 LUFS + sub-drop | Automotive, sports & action 300% -> 40% beat-locked speed ramps |
+| [`35mm-film-lifestyle-diary`](styles/35mm-film-lifestyle-diary/style.md) | 16:9 / 9:16 | 24 | -14.5 LUFS, 7.5+ LU LRA | Kodak Vision3 2383 halation, split grain & location ambience |
+| [`direct-response-ugc-ad`](styles/direct-response-ugc-ad/style.md) | 9:16 | 30 | -14.0 LUFS upfront VO | 25 to 40s native vertical conversion ads with 0 to 3s proof hooks |
+| [`kinetic-type-beat-flip`](styles/kinetic-type-beat-flip/style.md) | 16:9 / 9:16 | 60 | -14.0 LUFS + snap foley | High-contrast monochrome beat-flip typography & depth masking |
+
+---
+
+## Verified Studio Proofs
+
+Every master below was built end-to-end with Video Edit Lab, passed **8/8 `audit_master.py` QC gates**, and exported alongside real editable NLE timelines (`.otio`, `.fcpxml`, `.edl`).
+
+### 1. 9-Second Center-Locked Brand Teaser (`1920x1080 @ 60 fps`)
+- **Verified metrics:** **100.0% beat/onset lock** (0-frame drift across a `0.267s -> 0.500s` decelerating mechanical click ramp), **-15.0 LUFS**, **-1.9 dBTP**, **7.5 LU** loudness range, **150 ms dead-silence pre-drop notch + 60 Hz sub-drop**, 8/8 QC pass, editable `.otio` timeline.
+- **Visual craft:** 5 coded 60 fps 2D motion/typography plates + 5 lit 3D studio environment plates with a pixel-locked center icon in Obsidian, Bone White, and Warm Amber-Gold.
+
+![9-Second Center-Locked Teaser Contact Sheet](examples/vel_teaser_9s_contact_sheet.jpg)
+
+### 2. 15-Clip Tech Hype Montage (`1920x1080 @ 24 fps`, `14.58 s`)
+- **Verified metrics:** **100.0% beat alignment** on a `136.0 BPM` grid (accelerating `1.3s -> 0.45s`), **-14.9 LUFS**, **-1.5 dBTP**, **4.4 LU** loudness range, 0 clipped samples, 8/8 QC pass, rated **ORIGINAL REMIX** (`0.053` mean NCC), editable `.otio`, `.fcpxml`, and `.edl` timelines.
+- **Visual craft:** 15 distinct watermark-free real filmed HD clips unified with the `dark_minimal_ui` 3D `.cube` LUT and organic film grain, paired with an unused track and 5 real foley cues.
+
+![15-Clip Tech Hype Montage Contact Sheet](examples/tech_hype_15_contact_sheet.jpg)
+
+### 3. Flagship Film: *"CRAFT IN MOTION"* (36s)
 - **Widescreen 16:9:** [showcase/craft_in_motion_16x9.mp4](showcase/craft_in_motion_16x9.mp4)
 - **Vertical 9:16:** [showcase/craft_in_motion_9x16.mp4](showcase/craft_in_motion_9x16.mp4)
 - **24-Frame Contact Sheet:** [showcase/flagship_qa_contact_sheet.jpg](showcase/flagship_qa_contact_sheet.jpg)
@@ -152,14 +185,22 @@ Full copy-paste commands live in [scripts/README.md](scripts/README.md).
 <summary><strong>115-Sound Real Audio Catalog, Standards &amp; Folder Layout</strong></summary>
 
 - **Real Sound Library:** 115 human-recorded, license-safe sounds across 8 families (music beds, UI clicks, paper foley, organic whooshes, impacts/sub-drops, film textures, ambiences, and lifestyle foley). Full index: [docs/sound_library_catalog.md](docs/sound_library_catalog.md).
-- **Default Master Standards:** `24.0 fps` CFR, `-14.0 LUFS` integrated loudness, `<= -1.5 dBTP` true peak (zero clipping), `~100 ms` J-cuts for speech, `±25 ms` beat-sync tolerance, and zero neon AI HUDs.
+- **Default Master Standards:** `24.0 fps` or `60.0 fps` CFR, `-14.0 LUFS` integrated loudness, `<= -1.5 dBTP` true peak (zero clipping), `~100 ms` J-cuts for speech, `+-25 ms` beat-sync tolerance, and zero neon AI HUDs.
 
 ```
 video-edit-lab/
 ├── README.md
+├── SKILL.md                   (Unified root skill router)
+├── install.sh                 (1-line installer for Claude Code, Cursor & Codex)
 ├── LICENSE
 ├── docs/
 │   └── sound_library_catalog.md
+├── examples/
+│   ├── vel_teaser_9s_contact_sheet.jpg
+│   └── tech_hype_15_contact_sheet.jpg
+├── styles/
+│   ├── README.md
+│   └── <style-id>/            (10 verified Style Cards: style.json + style.md)
 ├── scripts/
 │   ├── README.md
 │   ├── requirements.txt
@@ -180,7 +221,7 @@ video-edit-lab/
 │   ├── flagship_qa_contact_sheet.jpg
 │   └── qa_major_v3_sheet.jpg
 └── skills/
-    └── <skill-slug>/   (32 skills)
+    └── <skill-slug>/          (32 editing craft skills)
         └── SKILL.md
 ```
 

@@ -1,0 +1,99 @@
+{
+  "id": "center-locked-icon-teaser",
+  "name": "Center-Locked Icon Teaser",
+  "category": "Brand Launch Teaser",
+  "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1"
+  ],
+  "fps": 60,
+  "measured_targets": {
+    "asl_seconds": "0.90s overall (0.267s -> 0.500s decelerating ramp across shots 1 to 9, 3.0s finale hold)",
+    "cpm": "66 cuts/min",
+    "bpm_range": "Variable decelerating ramp (16 frames -> 30 frames at 60 fps)",
+    "lufs": -15,
+    "true_peak_dbtp": -1.9,
+    "lra_lu": "7.0 to 8.5 LU (verified benchmark: 7.5 LU)",
+    "beat_alignment_pct": "100.0% (0-frame drift on 60 fps timeline)"
+  },
+  "palette": {
+    "background": "#0A0A0C",
+    "surface": "#F2EFE9",
+    "primary_text": "#F2EFE9",
+    "accent": "#D99B38",
+    "secondary_accent": "#26262E",
+    "lut_preset": "dark_minimal_ui",
+    "notes": "Strict 3-color discipline (obsidian, bone white, warm amber-gold); invert light/dark grounds cleanly between adjacent shots."
+  },
+  "typography": {
+    "headline_font": "Syne",
+    "body_font": "Space Grotesk",
+    "mono_or_accent_font": "IBM Plex Mono",
+    "weights": "800 ExtraBold display, 500 Medium technical labels",
+    "casing": "UPPERCASE poster type behind or flanking the locked center icon",
+    "notes": "Oversized Swiss editorial type on 2D shots; zero rounded pill badges or floating UI tooltips."
+  },
+  "caption_look": {
+    "enabled": false,
+    "font": "Syne",
+    "size_px_1080": 84,
+    "weight": "800",
+    "color": "#F2EFE9",
+    "highlight_color": "#D99B38",
+    "letter_spacing": "-0.03em",
+    "shadow": "none",
+    "alignment": "center",
+    "line_height": 0.96,
+    "vertical_position_pct": "50% (integrated with center-locked icon composition)",
+    "words_per_group": "1 to 2 words per graphic shot",
+    "pause_break_ms": 150,
+    "exit_behavior": "Instant hard cut on exact frame boundary"
+  },
+  "motion_physics": {
+    "easing_in": "cubic-bezier(0.12, 1, 0.24, 1) crisp snap arrival",
+    "easing_out": "Hard cut on exact 60 fps frame boundary (no crossfades)",
+    "overlap_pct": "0% across cuts; 30% stagger inside individual 2D plates",
+    "landed_state": "Icon remains pixel-locked at exact frame center (x=50%, y=50%) with zero wobble",
+    "motion_blur_px": "12 to 18 px on sweeping 2D graphic wipes, 0 px on locked icon",
+    "transitions": [
+      "Hard cut at decelerating intervals (16f, 18f, 20f, 22f, 24f, 26f, 28f, 30f at 60 fps)",
+      "150 ms dead-silence notch immediately before final 3D reveal",
+      "Sub-drop impact lock into slow forward dolly finale"
+    ]
+  },
+  "audio_stems": {
+    "dialogue_lufs": "N/A (pure foley and impact design)",
+    "music_bed_db_under_vo": "Low tension drone at -16 dB rising toward pre-drop notch",
+    "sfx_headroom_db": "+4 to +6 dB above tension bed on every mechanical cut",
+    "foley_families": [
+      "mechanical switch clicks (3 rotated takes)",
+      "camera shutter snaps",
+      "rising tension swells",
+      "60 Hz sub-drop",
+      "cinematic low-end impact"
+    ],
+    "pre_drop_notch_ms": 150,
+    "transient_alignment": "Every cut click aligned to its first strong transient; rotate 3 distinct click takes so no two adjacent cuts sound robotic"
+  },
+  "recommended_skills": [
+    "kinetic-typography-and-lyric-depth-editing",
+    "cinematic-sound-design-and-foley-mixing",
+    "adaptive-audio-visual-rhythm-and-beat-sync-director",
+    "ai-hybrid-footage-integration-zero-ai-slop",
+    "visual-storyboard-pre-render-qa-gate"
+  ],
+  "anti_slop_rules": [
+    "Keep the brand mark pixel-locked at identical scale and center coordinates across every single cut.",
+    "Rotate at least 3 real recorded mechanical click takes to eliminate machine-gun audio repetition.",
+    "Maintain >= 6.5 LU loudness range so the 150 ms silence notch and finale sub-drop hit with real weight.",
+    "Split cleanly between 2D coded motion plates (first half) and lit 3D cinema plates (second half) with unified grain."
+  ],
+  "pipeline_flags": {
+    "aspect": "16:9",
+    "fps": 60,
+    "lut-preset": "dark_minimal_ui",
+    "target-lufs": -15,
+    "max-duration": 9
+  }
+}

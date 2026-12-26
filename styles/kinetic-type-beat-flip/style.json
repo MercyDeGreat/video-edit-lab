@@ -1,0 +1,98 @@
+{
+  "id": "kinetic-type-beat-flip",
+  "name": "Kinetic Type Beat-Flip",
+  "category": "Typography & Lyric Motion",
+  "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1"
+  ],
+  "fps": 60,
+  "measured_targets": {
+    "asl_seconds": "0.45 to 1.10s per phrase card",
+    "cpm": "55 to 110 cuts/min",
+    "bpm_range": "115 to 145 BPM (crisp percussive beat or driving synth pulse)",
+    "lufs": -14,
+    "true_peak_dbtp": -1.5,
+    "lra_lu": "5.0 to 7.5 LU",
+    "beat_alignment_pct": "98 to 100% (index-calculated beat grid + 40 to 90 ms pre-hit motion lead)"
+  },
+  "palette": {
+    "background": "#0B0B0D",
+    "surface": "#F5F5F2",
+    "primary_text": "#F5F5F2",
+    "accent": "#FF3B30",
+    "secondary_accent": "#8E8E93",
+    "lut_preset": "none",
+    "notes": "Pure high-contrast black-on-bone-white and bone-white-on-obsidian inversions on beat hits, with one disciplined accent color."
+  },
+  "typography": {
+    "headline_font": "PP Neue Montreal",
+    "body_font": "Space Grotesk",
+    "mono_or_accent_font": "IBM Plex Mono",
+    "weights": "700 Bold / 800 ExtraBold display",
+    "casing": "Mixed Sentence case for fast reading + occasional UPPERCASE single-word impact",
+    "notes": "Optical kerning and tight 0.96 to 1.04 line height; never use generic Inter/Geist or thin unreadable weights on fast cuts."
+  },
+  "caption_look": {
+    "enabled": true,
+    "font": "PP Neue Montreal",
+    "size_px_1080": 96,
+    "weight": "800",
+    "color": "#F5F5F2",
+    "highlight_color": "#FF3B30",
+    "letter_spacing": "-0.035em",
+    "shadow": "none (pure contrast flip)",
+    "alignment": "center",
+    "line_height": 0.98,
+    "vertical_position_pct": "50% (full-frame typographic hero)",
+    "words_per_group": "1 to 3 words per beat card",
+    "pause_break_ms": 120,
+    "exit_behavior": "Instant hard invert or 45% faster accelerating exit"
+  },
+  "motion_physics": {
+    "easing_in": "cubic-bezier(0.16, 1, 0.3, 1) snappy ease-out (start 40 to 90 ms pre-beat to land on hit)",
+    "easing_out": "cubic-bezier(0.7, 0, 0.84, 0) 45% faster exit or instant polarity flip",
+    "overlap_pct": "30 to 50% word stagger (60 to 120 ms per word, 1 frame per letter on micro-reveals)",
+    "landed_state": "Dead still on landed frames (zero idle float or pulse)",
+    "motion_blur_px": "6 to 12 px on moving text only",
+    "transitions": [
+      "1-frame black/white polarity inversion locked to snare or kick hit",
+      "Scale-punch reveal into subject clip with 30 to 35% foreground head overlap (text-behind-subject)",
+      "Masked baseline slide-up with zero overshoot"
+    ]
+  },
+  "audio_stems": {
+    "dialogue_lufs": "Optional rhythmic VO or lyric vocal at -14.0 LUFS",
+    "music_bed_db_under_vo": "0 dB driving percussion bed",
+    "sfx_headroom_db": "+3 to +6 dB crisp mechanical snaps, rimshots, and sub-hits on polarity flips",
+    "foley_families": [
+      "crisp typewriter/key snaps",
+      "dry percussion rimshots",
+      "short air swishes",
+      "tight sub-kick impacts"
+    ],
+    "pre_drop_notch_ms": 150,
+    "transient_alignment": "Index-calculated beat timestamps; trigger text motion 40 to 90 ms early so the word lands dead-on the transient"
+  },
+  "recommended_skills": [
+    "kinetic-typography-and-lyric-depth-editing",
+    "adaptive-audio-visual-rhythm-and-beat-sync-director",
+    "ai-rotoscoping-depth-point-tracking-vfx",
+    "cinematic-sound-design-and-foley-mixing",
+    "visual-storyboard-pre-render-qa-gate"
+  ],
+  "anti_slop_rules": [
+    "Never leave flash text on screen for fewer than 8 frames at 60 fps if the viewer is meant to read it; test legibility at 360 px width.",
+    "Keep landed typography dead still; floating or pulsing text destroys editorial authority.",
+    "When placing text behind a subject, cap head/body overlap at 30 to 35% (legibility floor always wins over depth effect).",
+    "Limit the entire sequence to 1 primary display font family so rhythm carries the energy, not font chaos."
+  ],
+  "pipeline_flags": {
+    "aspect": "16:9",
+    "fps": 60,
+    "lut-preset": "none",
+    "target-lufs": -14,
+    "max-duration": 20
+  }
+}

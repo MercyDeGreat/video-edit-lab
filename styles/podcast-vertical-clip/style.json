@@ -1,0 +1,94 @@
+{
+  "id": "podcast-vertical-clip",
+  "name": "Podcast Vertical Clip",
+  "category": "9:16 Podcast & Interview Clipping",
+  "aspect_ratios": [
+    "9:16"
+  ],
+  "fps": 30,
+  "measured_targets": {
+    "asl_seconds": "2.2 to 3.8s avg (active speaker switching + reaction cutaways)",
+    "cpm": "16 to 27 cuts/min",
+    "bpm_range": "Optional subtle tension/ambient bed (80 to 105 BPM) or pure voice",
+    "lufs": -14,
+    "true_peak_dbtp": -1.5,
+    "lra_lu": "5.0 to 7.5 LU",
+    "beat_alignment_pct": "Speech-cadence led (cut on speaker turn + 100 ms J-cut reaction lead)"
+  },
+  "palette": {
+    "background": "#101114",
+    "surface": "#1C1E24",
+    "primary_text": "#FFFFFF",
+    "accent": "#F5C451",
+    "secondary_accent": "#D4D4D8",
+    "lut_preset": "log_to_rec709_clean",
+    "notes": "Clean natural studio color; keep captions high-contrast against dark clothing or subtle bottom gradient scrim."
+  },
+  "typography": {
+    "headline_font": "Plus Jakarta Sans",
+    "body_font": "DM Sans",
+    "mono_or_accent_font": "IBM Plex Mono",
+    "weights": "700 Bold active word, 600 SemiBold base caption",
+    "casing": "Sentence case (easier to scan at 360px phone width than ALL CAPS walls)",
+    "notes": "Never use neon green/cyan pill boxes behind words; use clean single-color highlight + crisp dark outline/shadow."
+  },
+  "caption_look": {
+    "enabled": true,
+    "font": "Plus Jakarta Sans",
+    "size_px_1080": 62,
+    "weight": "700",
+    "color": "#FFFFFF",
+    "highlight_color": "#F5C451",
+    "letter_spacing": "-0.01em",
+    "shadow": "0 4px 14px rgba(0,0,0,0.75)",
+    "alignment": "center",
+    "line_height": 1.12,
+    "vertical_position_pct": "66 to 70% height (Y 1265 to 1345 px on 1080x1920, clear of TikTok/Reels/Shorts UI)",
+    "words_per_group": "3 to 5 words conversational (2 to 3 words on high-energy punchlines)",
+    "pause_break_ms": 150,
+    "exit_behavior": "Hard-kill exiting caption group immediately; zero lingering fade overlap"
+  },
+  "motion_physics": {
+    "easing_in": "Instant word highlight or 2-frame crisp opacity/scale settle (1.0 -> 1.04 max)",
+    "easing_out": "Hard-kill on group exit",
+    "overlap_pct": "0% between caption groups",
+    "landed_state": "Dead still; never shake, bounce, or jitter captions",
+    "motion_blur_px": "0 px on captions and camera switches",
+    "transitions": [
+      "Hard cut between Speaker A close-up, Speaker B reaction, and 2-up vertical split",
+      "~100 ms J-cut on interruptions and laughs so reactions feel natural",
+      "Subtle 106% push-in on the core thesis sentence"
+    ]
+  },
+  "audio_stems": {
+    "dialogue_lufs": "-14.0 LUFS broadcast-leveled across both speakers (match host and guest within +-1 LU)",
+    "music_bed_db_under_vo": "-22 to -26 dB subtle tension underscore (or 0% music for raw authenticity)",
+    "sfx_headroom_db": "Minimal (+0 to +2 dB subtle riser only on cold-open hook if needed)",
+    "foley_families": [
+      "clean broadcast dialogue only",
+      "optional soft low riser on hook"
+    ],
+    "pre_drop_notch_ms": 0,
+    "transient_alignment": "Caption latency <= 2 frames (+-66 ms) from spoken word onset; strip Whisper silence hallucinations"
+  },
+  "recommended_skills": [
+    "multi-format-vertical-reframing-and-podcast-clipping",
+    "dialogue-post-audio-stem-restoration",
+    "first-3-second-viral-hook-architect",
+    "speech-j-cut-and-silence-trim-pacing",
+    "visual-storyboard-pre-render-qa-gate"
+  ],
+  "anti_slop_rules": [
+    "Keep all captions strictly inside Y 1265 to 1345 px (66 to 70% height) so TikTok, Reels, and Shorts icons never cover text.",
+    "Always verify legibility at 360 px phone width and break caption groups cleanly at every 150 ms+ pause.",
+    "Strip Whisper hallucination artifacts (phantom 'Thank you' or 'Subscribe' during silent gaps).",
+    "Match host and guest loudness within +-1 LU so viewers never reach for the volume button."
+  ],
+  "pipeline_flags": {
+    "aspect": "9:16",
+    "fps": 30,
+    "lut-preset": "log_to_rec709_clean",
+    "target-lufs": -14,
+    "max-duration": 60
+  }
+}

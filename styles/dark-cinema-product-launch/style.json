@@ -1,0 +1,97 @@
+{
+  "id": "dark-cinema-product-launch",
+  "name": "Dark Cinema Product Launch",
+  "category": "SaaS & Software Launch Film",
+  "aspect_ratios": [
+    "16:9"
+  ],
+  "fps": 60,
+  "measured_targets": {
+    "asl_seconds": "2.8 to 3.6s avg (9 to 16 scenes over 30 to 50s)",
+    "cpm": "17 to 22 cuts/min",
+    "bpm_range": "105 to 124 BPM (clean electronic pulse or minimalist percussion)",
+    "lufs": -14,
+    "true_peak_dbtp": -1.5,
+    "lra_lu": "6.0 to 9.0 LU",
+    "beat_alignment_pct": "85 to 95% on major UI state changes and scene reveals"
+  },
+  "palette": {
+    "background": "#0A0A0C",
+    "surface": "#14151A",
+    "primary_text": "#F5F5F7",
+    "accent": "#6E8BFF",
+    "secondary_accent": "#A1A1AA",
+    "lut_preset": "dark_minimal_ui",
+    "notes": "Deep obsidian stage with soft studio rim light; let the real product UI colors supply the focal contrast."
+  },
+  "typography": {
+    "headline_font": "PP Neue Montreal",
+    "body_font": "Plus Jakarta Sans",
+    "mono_or_accent_font": "JetBrains Mono",
+    "weights": "600 SemiBold headlines, 400 Regular clean labels",
+    "casing": "Sentence case editorial headlines (Apple/Linear discipline)",
+    "notes": "Use the product's actual font inside UI captures; avoid generic Inter/Geist on standalone hero title cards unless it is the product's own UI font."
+  },
+  "caption_look": {
+    "enabled": false,
+    "font": "PP Neue Montreal",
+    "size_px_1080": 46,
+    "weight": "500",
+    "color": "#F5F5F7",
+    "highlight_color": "#6E8BFF",
+    "letter_spacing": "-0.015em",
+    "shadow": "0 2px 12px rgba(0,0,0,0.4)",
+    "alignment": "center",
+    "line_height": 1.18,
+    "vertical_position_pct": "84% (minimal optional subtitle bar when VO is present)",
+    "words_per_group": "4 to 6 words (calm editorial cadence)",
+    "pause_break_ms": 150,
+    "exit_behavior": "Clean 4-frame fade or hard cut on scene change; zero bounce"
+  },
+  "motion_physics": {
+    "easing_in": "cubic-bezier(0.16, 1, 0.3, 1) damped spring / long-tailed ease-out",
+    "easing_out": "cubic-bezier(0.7, 0, 0.84, 0) 40% faster exit",
+    "overlap_pct": "35 to 50% between UI card and headline reveals",
+    "landed_state": "Dead still on rested UI frames so the viewer can actually read the product",
+    "motion_blur_px": "8 to 14 px on 3D camera pans, 15 to 20 px on full-frame zoom transitions",
+    "transitions": [
+      "Motivated zoom-through clicked UI button into next workspace view",
+      "Iris reveal expanding from a cursor click point",
+      "3-frame 40% dip cut between major feature chapters"
+    ]
+  },
+  "audio_stems": {
+    "dialogue_lufs": "-14.0 LUFS (optional calm founder VO; many Linear-style films run music + foley only)",
+    "music_bed_db_under_vo": "-14 dB under VO, 0 dB in instrumental feature showcases",
+    "sfx_headroom_db": "+3 to +5 dB over bed on cursor clicks and modal reveals",
+    "foley_families": [
+      "real trackpad/mouse clicks",
+      "soft glass taps",
+      "subtle air whooshes",
+      "low-end modal thuds",
+      "clean chime resolve"
+    ],
+    "pre_drop_notch_ms": 200,
+    "transient_alignment": "Start camera moves 60 to 120 ms before the beat so the UI settles cleanly on the downbeat"
+  },
+  "recommended_skills": [
+    "dark-cinematic-ui-product-promo",
+    "3d-ui-camera-choreography-motion-physics",
+    "screen-recording-and-ui-zoom-choreography",
+    "cinematic-sound-design-and-foley-mixing",
+    "visual-storyboard-pre-render-qa-gate"
+  ],
+  "anti_slop_rules": [
+    "Name the product and show real 2x high-DPI UI within the first 5 to 9 seconds; never hide the product behind abstract 3D blobs.",
+    "Keep generous negative space (35 to 45% open dark canvas) around tilted 3D UI frames.",
+    "Never put floating/bobbing idle animations on landed product cards or titles.",
+    "Register the cursor strictly inside the 3D UI coordinate space so clicks align pixel-for-pixel with real buttons."
+  ],
+  "pipeline_flags": {
+    "aspect": "16:9",
+    "fps": 60,
+    "lut-preset": "dark_minimal_ui",
+    "target-lufs": -14,
+    "max-duration": 45
+  }
+}

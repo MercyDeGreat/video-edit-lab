@@ -1,0 +1,95 @@
+{
+  "id": "35mm-film-lifestyle-diary",
+  "name": "35mm Film Lifestyle Diary",
+  "category": "Travel, Lifestyle & Visual Essay",
+  "aspect_ratios": [
+    "16:9",
+    "9:16"
+  ],
+  "fps": 24,
+  "measured_targets": {
+    "asl_seconds": "2.8 to 4.8s avg (unhurried breathing holds mixed with 1.2s tactile detail inserts)",
+    "cpm": "12 to 20 cuts/min",
+    "bpm_range": "72 to 104 BPM (warm indie, acoustic piano, ambient guitar, or live jazz)",
+    "lufs": -14.5,
+    "true_peak_dbtp": -1.5,
+    "lra_lu": "7.5 to 11.0 LU",
+    "beat_alignment_pct": "60 to 75% (emotional phrase and swell sync; ignore phantom beats on calm passages)"
+  },
+  "palette": {
+    "background": "#161412",
+    "surface": "#24201C",
+    "primary_text": "#F3ECE0",
+    "accent": "#D97A4A",
+    "secondary_accent": "#6B8E8A",
+    "lut_preset": "kodak2383_warm",
+    "notes": "Kodak 2383 D60 warmth: lifted milky-charcoal shadows, creamy rolled highlights, rich warm skin, subtle teal-cyan shadow coolness."
+  },
+  "typography": {
+    "headline_font": "Fraunces",
+    "body_font": "DM Sans",
+    "mono_or_accent_font": "IBM Plex Mono",
+    "weights": "400 Regular italic serif titles, 400 Regular quiet subtitles",
+    "casing": "lowercase or Sentence case editorial titles",
+    "notes": "Small, understated film-festival typography with generous breathing room; never shout with huge bold sans-serif text."
+  },
+  "caption_look": {
+    "enabled": true,
+    "font": "DM Sans",
+    "size_px_1080": 36,
+    "weight": "400",
+    "color": "#F3ECE0",
+    "highlight_color": "#F3ECE0",
+    "letter_spacing": "0.01em",
+    "shadow": "0 2px 8px rgba(0,0,0,0.65)",
+    "alignment": "center",
+    "line_height": 1.28,
+    "vertical_position_pct": "88% (16:9) or 74% (9:16)",
+    "words_per_group": "4 to 6 words (calm cinema subtitle cadence)",
+    "pause_break_ms": 200,
+    "exit_behavior": "Soft 3-frame opacity dissolve on phrase end"
+  },
+  "motion_physics": {
+    "easing_in": "Natural optical handheld drift or gentle 1.0 -> 1.03 slow push over 4 seconds",
+    "easing_out": "Clean hard cut or occasional 8-frame organic film-burn/dissolve on time jumps",
+    "overlap_pct": "20% gentle L-cut audio overlaps across scene changes",
+    "landed_state": "Organic filmed motion only; text stays dead still",
+    "motion_blur_px": "Natural 180-degree shutter motion blur (1/48s at 24 fps)",
+    "transitions": [
+      "Hard cut on emotional musical swell or natural subject movement",
+      "L-cut letting location ambience (rain, cafe chatter, wind) carry 0.5 to 1.2s over the next shot",
+      "Rare 10-frame cross-dissolve strictly to signal passage of hours or days"
+    ]
+  },
+  "audio_stems": {
+    "dialogue_lufs": "-15.0 LUFS intimate voiceover if present",
+    "music_bed_db_under_vo": "-14 to -18 dB under soft narration, -4 dB in open visual passages",
+    "sfx_headroom_db": "Location ambience sits naturally at -20 to -16 dB (never muted)",
+    "foley_families": [
+      "real room/street/nature ambience",
+      "subtle coffee/footstep/fabric foley",
+      "gentle 35mm film leader texture"
+    ],
+    "pre_drop_notch_ms": 0,
+    "transient_alignment": "Ignore rigid beat grids on quiet passages; cut on melodic swells and human micro-moments"
+  },
+  "recommended_skills": [
+    "cinematic-color-grading-and-film-emulation",
+    "film-halation-tactile-texture-finishing",
+    "cinematic-b-roll-and-product-macro-storytelling",
+    "emotional-pacing-and-comedic-timing",
+    "cinematic-sound-design-and-foley-mixing"
+  ],
+  "anti_slop_rules": [
+    "Never slap heavy orange-and-teal LUTs or fake VHS scanlines onto clean footage; use restrained Kodak 2383 highlight roll-off.",
+    "Apply subtle red-orange halation strictly to bright specular edges (> 85% luma) rather than blooming the whole image.",
+    "Keep real location ambience alive underneath the music so the world feels inhabited and human.",
+    "Allow 3 to 5 second holds on genuinely beautiful frames instead of over-cutting to a mechanical TikTok timer."
+  ],
+  "pipeline_flags": {
+    "aspect": "16:9",
+    "fps": 24,
+    "lut-preset": "kodak2383_warm",
+    "target-lufs": -14.5
+  }
+}

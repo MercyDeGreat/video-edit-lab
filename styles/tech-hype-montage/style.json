@@ -1,0 +1,98 @@
+{
+  "id": "tech-hype-montage",
+  "name": "Tech Hype Montage",
+  "category": "Music-Driven Montage",
+  "aspect_ratios": [
+    "16:9",
+    "9:16"
+  ],
+  "fps": 24,
+  "measured_targets": {
+    "asl_seconds": "0.91s avg (accelerating 1.30s hook down to 0.45s rapid-fire climax)",
+    "cpm": "62 to 70 cuts/min",
+    "bpm_range": "128 to 142 BPM (verified benchmark: 136.0 BPM)",
+    "lufs": -14.9,
+    "true_peak_dbtp": -1.5,
+    "lra_lu": "4.4 to 6.5 LU",
+    "beat_alignment_pct": "95 to 100% (within +-25 ms on 8th/quarter grid)"
+  },
+  "palette": {
+    "background": "#0B0C10",
+    "surface": "#15171F",
+    "primary_text": "#F4F3EF",
+    "accent": "#E8A23A",
+    "secondary_accent": "#8E9AAF",
+    "lut_preset": "dark_minimal_ui",
+    "notes": "Deep obsidian shadows with clean neutral skin and warm amber highlights; never crush blacks past 5% IRE."
+  },
+  "typography": {
+    "headline_font": "Space Grotesk",
+    "body_font": "Plus Jakarta Sans",
+    "mono_or_accent_font": "IBM Plex Mono",
+    "weights": "700 Bold headline, 500 Medium subhead",
+    "casing": "UPPERCASE closing card, Title Case lower-thirds",
+    "notes": "Tight -0.02em tracking on closing statement; zero outline strokes or drop-shadow neon glows."
+  },
+  "caption_look": {
+    "enabled": false,
+    "font": "Space Grotesk",
+    "size_px_1080": 54,
+    "weight": "700",
+    "color": "#F4F3EF",
+    "highlight_color": "#E8A23A",
+    "letter_spacing": "-0.02em",
+    "shadow": "0 4px 18px rgba(0,0,0,0.45)",
+    "alignment": "center",
+    "line_height": 1.08,
+    "vertical_position_pct": "50% (closing title card only; footage stays clean)",
+    "words_per_group": "2 to 4 words on title beats",
+    "pause_break_ms": 150,
+    "exit_behavior": "Hard cut on next beat transient; landed titles stay dead still"
+  },
+  "motion_physics": {
+    "easing_in": "cubic-bezier(0.16, 1, 0.3, 1) long-tailed ease-out",
+    "easing_out": "cubic-bezier(0.7, 0, 0.84, 0) 45% faster accelerating exit",
+    "overlap_pct": "35 to 45% between staggered title lines",
+    "landed_state": "Dead still once settled (zero idle floating or pulsing loops)",
+    "motion_blur_px": "6 to 12 px on title arrival, 0 px on static footage cuts",
+    "transitions": [
+      "Hard cut locked to index-calculated beat grid (zero stacked frame drift)",
+      "150 ms dead-silence pre-drop notch before climax shot",
+      "3-frame 40% brightness dip cut into final brand card"
+    ]
+  },
+  "audio_stems": {
+    "dialogue_lufs": "N/A (music and foley driven; optional brief VO at -14 LUFS)",
+    "music_bed_db_under_vo": "0 dB full bed (ducked -12 dB if VO enters)",
+    "sfx_headroom_db": "+3 to +5 dB above music bed on primary transients",
+    "foley_families": [
+      "organic whooshes",
+      "pre-drop tension risers",
+      "mechanical clicks",
+      "60 Hz sub-drops",
+      "warm low-end impacts"
+    ],
+    "pre_drop_notch_ms": 150,
+    "transient_alignment": "Align impacts and clicks on first strong transient; align risers by arrival peak"
+  },
+  "recommended_skills": [
+    "adaptive-audio-visual-rhythm-and-beat-sync-director",
+    "beat-sync-velocity-and-speed-ramps",
+    "cinematic-sound-design-and-foley-mixing",
+    "cinematic-color-grading-and-film-emulation",
+    "visual-storyboard-pre-render-qa-gate"
+  ],
+  "anti_slop_rules": [
+    "Use 100% real filmed HD/4K footage (zero generic stock CGI or synthetic neon HUD overlays).",
+    "Calculate every beat timestamp from beat index rather than summing rounded intervals so 32+ beats never drift.",
+    "Preserve real dynamic range (LRA >= 4.4 LU) instead of brickwall-limiting the mix flat.",
+    "Never reuse a music track from a previous edit; pull an unused BPM-matched bed from the asset library."
+  ],
+  "pipeline_flags": {
+    "aspect": "16:9",
+    "fps": 24,
+    "lut-preset": "dark_minimal_ui",
+    "target-lufs": -14,
+    "max-duration": 15
+  }
+}

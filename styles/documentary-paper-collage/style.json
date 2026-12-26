@@ -1,0 +1,97 @@
+{
+  "id": "documentary-paper-collage",
+  "name": "Documentary Paper Collage",
+  "category": "Editorial Documentary & Explainer",
+  "aspect_ratios": [
+    "16:9",
+    "9:16"
+  ],
+  "fps": 24,
+  "measured_targets": {
+    "asl_seconds": "2.4 to 4.2s avg (faster 1.0 to 1.5s archival bursts during timeline recaps)",
+    "cpm": "15 to 25 cuts/min",
+    "bpm_range": "90 to 118 BPM (percussive documentary pulse, plucked strings, or warm analog synth)",
+    "lufs": -14,
+    "true_peak_dbtp": -1.5,
+    "lra_lu": "6.5 to 9.5 LU",
+    "beat_alignment_pct": "75 to 85% on archival flips and map pins; VO-driven elsewhere"
+  },
+  "palette": {
+    "background": "#EAE3D2",
+    "surface": "#F6F2E8",
+    "primary_text": "#181715",
+    "accent": "#C83E2B",
+    "secondary_accent": "#E8C547",
+    "lut_preset": "vox_editorial",
+    "notes": "Warm daylight newsprint base (#EAE3D2) with ink charcoal type, crimson pin/route lines, and translucent yellow highlighter accents."
+  },
+  "typography": {
+    "headline_font": "Newsreader",
+    "body_font": "Plus Jakarta Sans",
+    "mono_or_accent_font": "IBM Plex Mono",
+    "weights": "700 Bold editorial serif headlines, 500 Medium map coordinates",
+    "casing": "Title Case serif headlines, UPPERCASE mono date stamps and map labels",
+    "notes": "Pair high-contrast editorial serifs (Newsreader or Playfair Display) with clean monospace archival stamps."
+  },
+  "caption_look": {
+    "enabled": true,
+    "font": "Plus Jakarta Sans",
+    "size_px_1080": 42,
+    "weight": "600",
+    "color": "#F6F2E8",
+    "highlight_color": "#E8C547",
+    "letter_spacing": "0em",
+    "shadow": "0 2px 8px rgba(0,0,0,0.65)",
+    "alignment": "center",
+    "line_height": 1.2,
+    "vertical_position_pct": "86% (16:9) or 70% (9:16)",
+    "words_per_group": "3 to 5 words",
+    "pause_break_ms": 150,
+    "exit_behavior": "Clean cut synced to narrator clauses"
+  },
+  "motion_physics": {
+    "easing_in": "cubic-bezier(0.16, 1, 0.3, 1) tactile 12 fps stop-motion feel on paper cutouts, smooth 24 fps on map cameras",
+    "easing_out": "cubic-bezier(0.7, 0, 0.84, 0) crisp pull-away",
+    "overlap_pct": "30 to 40% between paper card drop and highlighter sweep",
+    "landed_state": "Dead still on paper cards (only subtle 12 fps texture grain boil if archival)",
+    "motion_blur_px": "6 to 10 px on map camera pans, 0 px on stepped cutout drops",
+    "transitions": [
+      "Map camera pan + zoom from macro region down to pinned city",
+      "Layered paper cutout stack with realistic soft drop shadow (multiply blend)",
+      "Archival rapid-flip montage (4 to 6 frames per clipping) on historical dates"
+    ]
+  },
+  "audio_stems": {
+    "dialogue_lufs": "-14.0 LUFS warm narrative VO",
+    "music_bed_db_under_vo": "-16 to -20 dB under narration, blooming to -8 dB on map transitions",
+    "sfx_headroom_db": "+3 to +5 dB above music bed on paper tears, marker sweeps, and camera shutters",
+    "foley_families": [
+      "real paper tears and page turns",
+      "felt marker highlighter strokes",
+      "typewriter/print clicks",
+      "vintage camera shutters",
+      "subtle 16mm projector texture"
+    ],
+    "pre_drop_notch_ms": 150,
+    "transient_alignment": "Sync paper-drop and shutter transients directly to cutout land frames"
+  },
+  "recommended_skills": [
+    "documentary-collage-map-and-data-animation",
+    "film-halation-tactile-texture-finishing",
+    "cinematic-sound-design-and-foley-mixing",
+    "long-form-youtube-retention-architecture",
+    "visual-storyboard-pre-render-qa-gate"
+  ],
+  "anti_slop_rules": [
+    "Use real photographed newsprint/kraft paper textures multiplied lightly over maps and graphics (never flat sterile white PowerPoint slides).",
+    "Overlay genuine 16mm film grain at ~25 to 35% Overlay blend to unify archival photos, maps, and modern footage.",
+    "Cite real dates, numbers, and source headlines cleanly in monospace; never invent fake newspaper clippings.",
+    "Keep highlighter sweeps strictly behind text (multiply blend) so ink stays razor sharp."
+  ],
+  "pipeline_flags": {
+    "aspect": "16:9",
+    "fps": 24,
+    "lut-preset": "vox_editorial",
+    "target-lufs": -14
+  }
+}
