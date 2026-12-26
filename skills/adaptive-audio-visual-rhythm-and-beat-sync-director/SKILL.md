@@ -16,6 +16,11 @@ Never force one sync rule onto every video. Match the cut-sync law to the audio 
 | **Beauty / Slow Aesthetic Footage** | Put the beat in **U-curve speed ramps** (`fast -> freeze -> fast`) | `1.0–1.8 s` (2-beat clips) | Strict 2-beat metronome before drop, then syncopate after drop |
 | **Live / Drifting / Ambiguous Audio** | Cut on **loudest hits + SFX** or **motion velocity peaks** | `0.6–1.2 s` | Hide hard cuts under held overlays (`F-OVERLAY-CARRY-CUT`) |
 
+## Beat Grid Math, Pre-Hit Lead-In & Tracker Trust
+- **Index-Based Beat Math (No Cumulative Drift):** compute frames per beat as `fps x 60 / BPM`, then compute every beat from its index: `beat_n = round(beat_0 + n x frames_per_beat)`. Never add a rounded beat interval to the previous beat, because the rounding error stacks (at `128 BPM` and `30 fps` it drifts about `2 frames` over `32 beats`). Cut on the beat and change the layout on the bar.
+- **Pre-Hit Lead-In:** a kinetic move (zoom, whip, punch-in, title slam) that must land on a beat starts **`40 to 190 ms` before** the hit, so its arrival lands right on the beat. A reaction (shake, flash decay, settle) starts `0 to 45 ms` after the hit. A hit itself is an instant state change on the beat frame; easing into a hit kills its impact.
+- **Trust the Tracker Only on Rhythmic Sections:** beat trackers invent a metronome grid on ambient, calm, or beatless stretches, often at double tempo. Check tracker confidence and the audio itself; on calm passages, cut on phrase, energy, and harmonic changes instead of phantom beats.
+
 ## Designing the Pacing Arc (Burst <-> Breathe)
 - **Hook (0–10%):** Fast visual cadence (`0.8–1.5 s`) to establish energy and prove value.
 - **Setup / Demo (10–60%):** Controlled medium cadence (`1.8–3.5 s`) so information lands clearly without rushing comprehension.
@@ -29,6 +34,8 @@ When auditing a music-synced edit:
 
 ## Pre-Flight Checklist
 - [ ] Sync law explicitly chosen from the Audio-to-Sync Matrix before cutting.
+- [ ] Beat timestamps computed from beat index and rounded at the end, not from summed rounded intervals.
+- [ ] Moves that land on hits start 40 to 190 ms early; phantom beat grids ignored on calm or ambient stretches.
 - [ ] Pacing arc includes a deliberate contrast between breathing beats and a proof/climax burst.
 - [ ] Music-grid edits verified against chance baseline; VO edits verified for clause-boundary J-cuts.
 - [ ] Ending resolves cleanly (hard CTA + logo bookend or frame-exact seamless loop).

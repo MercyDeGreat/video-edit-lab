@@ -45,6 +45,14 @@ When connected to `davinci-resolve-mcp` or `Adobe_Premiere_Pro_MCP`:
 3. **Bin Organization:** Auto-sort ingested media into `01_A_ROLL`, `02_B_ROLL`, `03_AUDIO_FOLEY`, `04_MUSIC`, and `05_GRAPHICS`.
 4. **Round-Trip Verification:** After writing the timeline, read back track count, total duration, clip count, and offline media count. Zero offline clips allowed before handoff.
 
+## Hand-Edit Handback Diff (Protect Human Craft)
+When a human editor tweaks an exported `.otio` / `.fcpxml` timeline manually and hands it back for another automated pass:
+1. **Keep the Last Exported Version:** always retain the exact timeline the automation last exported (for example `timeline_v2_export.otio`) alongside the returned hand-edited file (`timeline_v2_handedit.otio`).
+2. **Diff Clip by Clip:** compare both files per track and clip, matching clips by stable clip name or metadata ID rather than position. Record changes to timing (start, duration, trim), source in-point, text content, position/scale, speed/retime, effects/transitions, and typography (font, size, weight, color, tracking).
+3. **Write a Compact Diff:** produce a short handback diff listing **up to 12 changed clips**, most significant first, one line each: `Track | Clip | Property | Exported Value -> Hand-Edited Value | Locked`. If more than 12 clips changed, summarize the rest by track and change type.
+4. **Lock Manual Edits:** mark every hand-edited clip or property as locked (for example a `hand_edit_locked` metadata flag or a yellow review marker). The next AI pass must read the diff first, build on the hand-edited timeline as the new base, and never overwrite, re-time, or restyle locked edits unless the editor explicitly asks.
+5. **Report Back:** tell the editor which manual changes were detected and preserved before applying any new automated changes.
+
 ## Pre-Flight Checklist
 - [ ] All source clips verified as CFR (zero VFR sources in the XML/OTIO).
 - [ ] Frame rate and resolution match across project header, timeline, and every clip `RationalTime`.
@@ -52,3 +60,4 @@ When connected to `davinci-resolve-mcp` or `Adobe_Premiere_Pro_MCP`:
 - [ ] Every audio edit point has a short crossfade (10 to 30 ms) or J/L overlap to prevent digital pops.
 - [ ] Beat markers, hook markers, and review flags embedded in the timeline.
 - [ ] Exported `.otio` / `.fcpxml` validated with `otiocat` / schema check and confirmed zero missing media URIs.
+- [ ] On handback, manual edits diffed (up to 12 changed clips), locked, and preserved as the base for the next automated pass.

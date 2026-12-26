@@ -28,7 +28,13 @@ Use when the user gives a reference video from any creator or brand and wants to
 3. **Recut Original Clips to the Style Card:**
    - Map the user's raw clips into the measured shot-length envelope and scene arc, applying smart reframe (face-centered for 9:16), silence cuts, reference-inspired LUT/grade (protecting natural skin tones), matched caption style, and real recorded SFX cues.
    - Always master the finished edit to **`-14 LUFS`** (`≤ -1.0 dBTP`), even if the reference video was over-compressed or clipping.
-4. **Originality Rule:**
+4. **Feedback-Learning Style Cards:**
+   - Save every Style Card in two clearly separated layers. **Measured Values** hold only numbers and detected facts (scene count, ASL, BPM, LUFS/LRA, beat-sync %, hex codes, caption size in px, caption vertical %). **Interpretive Notes** hold the written reading of those numbers. Never mix a guess into the measured layer.
+   - **How It Was Achieved:** under the measured values, write a short plain-language recipe explaining how the reference produced its look and rhythm (for example: "cuts land on every 8th note, captions pop one hero word per line in a heavy grotesk, shadows are lifted with a warm grade, whooshes lead each transition by 2 frames"). This is what makes a Style Card reusable on new footage.
+   - **Caption Look block:** record the saved caption styling as explicit fields: font family, size, weight, color, letter spacing, shadow (offset, blur, opacity), alignment, line height, and vertical position. Keep detected values in Measured Values and any judgment (for example "editorial, understated") in Interpretive Notes.
+   - **Cover Frame:** save one representative still that best shows the style (a frame with the signature caption, grade, and framing) so the card can be recognized at a glance and reused by name.
+   - **Refinement Loop:** when the user gives feedback on a recut made from a Style Card ("captions too low", "cuts too frantic", "grade too warm"), update the card and turn the note into a general reusable rule ("keep captions at 66 to 70% height on 9:16"), stripping one-off specifics such as that video's file names, timestamps, or exact words. Log each refinement with a date so later recuts inherit it.
+5. **Originality Rule:**
    - Copy the **quantitative style mechanics**, never the reference's footage, script, music track, or brand logos.
 
 ## Retention Rules
@@ -37,6 +43,6 @@ Use when the user gives a reference video from any creator or brand and wants to
 
 ## Output Format
 Deliver:
-1. **Reusable Style Card (JSON + Summary Table):** scenes, ASL, BPM, LUFS/LRA, caption spec, hex color palette, transition mix, and sync rule.
+1. **Reusable Style Card (JSON + Summary Table):** scenes, ASL, BPM, LUFS/LRA, caption spec, hex color palette, transition mix, and sync rule, split into **Measured Values** and **Interpretive Notes**, plus the **How It Was Achieved** recipe, the **Caption Look** block (font, size, weight, color, letter spacing, shadow, alignment, line height, vertical position), the **Cover Frame**, and a dated refinement log of generalized user feedback.
 2. **Recut Storyboard & Timeline Plan:** mapping of the user's original clips to each beat/scene slot, with CapCut/ffmpeg execution steps and LUT/caption parameters.
 3. **Pre-Flight Checklist:** originality audit (zero copied frames/assets), ±2 frame caption sync, skin-tone check, and `-14 LUFS` master verification.

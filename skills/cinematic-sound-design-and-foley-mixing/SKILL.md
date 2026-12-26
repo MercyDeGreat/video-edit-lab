@@ -34,6 +34,14 @@ Use this skill on any edit where audio needs to feel cinematic, physical, and ex
   2. **Stem 2, Tactile Foley & UI Micro-Clicks:** Crisp mechanical keystrokes, pointer clicks (`-18 dBFS`), paper rustles on collage pop-ins, glass clinks, organic air whooshes panned `15–45%` L/R with motion direction. Always prefer **organic recorded foley** over generic stock synth whooshes.
   3. **Stem 3, Ambience, Risers, Sub-Drops & Silence Notches:** Continuous low-level room tone/ambience (`-32` to `-26 dBFS`, crossfaded `300–600 ms` across scene changes) PLUS `150–350 ms` pre-drop silence notches cutting the music bed `-18 dB` right before a `55–65 Hz` sub-bass impact hit.
   4. **Stem 4, Music Bed:** Ducked `-12` to `-18 dB` under active speech with a `-3.5 dB` midrange EQ carve (`1–3.5 kHz`, `Q = 1.2`), rising smoothly to `-8` to `-6 dB` during voice-free B-roll swells (`300–600 ms` ramps).
+- **Transient-Aligned SFX Placement:**
+  - Align every SFX cue by its **first strong transient** (the first onset with normalized strength `>= 0.5`), placed **1 frame after** the picture action, because light reaches the eye before sound reaches the ear. Trim any quiet lead-in before that transient so the file start does not decide the timing.
+  - Never align a cue by its loudest peak: on long sounds the peak arrives late (about `1.5 s` into a sub-drop), so peak alignment plays the hit early. A riser built to swell into an impact is the exception: its arrival peak is the hit, so land that peak on the reveal.
+  - This works with `F-PICTURE-LEADS-SOUND`: the picture action leads, and the SFX transient follows about 1 frame later.
+- **Take Rotation on Repeated Sounds:**
+  - Whenever a sound repeats (clicks, whooshes, paper flips, key ticks), rotate **2 to 3 distinct takes or variations** and vary level slightly, so repetition never sounds robotic. The same whoosh on every cut is one of the most common template tells.
+- **SFX-to-Bed Separation:**
+  - Keep key SFX hits **3 to 6 dB above the music bed** at the moment they land so tactile moments cut through cleanly, while dialogue stays intelligible.
 - **Stereo Width & Depth:**
   - Keep Dialogue and low sub-bass (`< 120 Hz`) strictly **mono/centered**. Pan subtle foley (passing cars, footsteps, UI clicks) `15–45%` L/R to match screen position.
 - **Platform Loudness Targets:**
@@ -50,6 +58,7 @@ Use this skill on any edit where audio needs to feel cinematic, physical, and ex
 - Stacking 4 loud SFX on top of dialogue so the viewer has to strain to hear words.
 - Hard-cutting room tone at every edit point, creating distracting pumping silence between sentences.
 - Leaving music at flat volume from start to finish with zero ducking, dynamic swells, or tension dips.
+- Aligning SFX by file start or loudest peak instead of the first strong transient, or repeating one identical take of a click or whoosh.
 
 ## Output Format
 1. **Sound Palette Selection:** Selected unique Music Bed (with verified BPM & genre) + 4–6 matched real foley/ambience assets from the curated library.
@@ -60,4 +69,5 @@ Use this skill on any edit where audio needs to feel cinematic, physical, and ex
    - [ ] All 4 stems separated cleanly with continuous ambience across cuts.
    - [ ] Music carved `-3.5 dB` at `1–3.5 kHz` under speech; zero vocal masking.
    - [ ] Zero generic/synthetic stock SFX or fake vocal tracks in the timeline.
+   - [ ] Every SFX aligned by its first strong transient (strength >= 0.5), 1 frame after the picture action; repeated sounds rotated across 2 to 3 takes; key hits 3 to 6 dB above the music bed.
    - [ ] Final export verified at `-14 LUFS ± 0.5 LU`, `LRA 6–9 LU`, and `<= -1.5 dBTP` with smooth outro fade.

@@ -27,6 +27,9 @@ Use when creating a 30–90 second launch film, software showcase, or app promo 
    - Use **one font family per film**: crisp grotesk (`Inter`, `Geist`, `Manrope`) for Linear/Notion/Apple tone, or editorial serif (`Instrument Serif` with italic emphasis on a key word) for Arc/Figma tone.
    - Alternate `1.5–2.5 s` full-bleed typographic beat cards (`#08090A` or `#F3F0EA` / `#FFFFFF`, 2–6 words max, tight tracking `-1` to `-2 px`, `>= 8%` margin) with `3–5 s` tilted 3D UI glide shots.
    - Use at most **one accent color** drawn from the product itself, never artificial emerald/red neon badges unless the real product UI contains them.
+   - **Role-Based Easing & Dead-Still Landings:** arrivals (titles, cards, UI panels) land on a long-tailed ease-out; camera moves ease in and out; exits and zoom-throughs accelerate and run `40 to 50%` shorter than their entrances. Start the next element when the previous is `30 to 50%` complete. Once a title or card lands, hold it **dead still** until it exits: ban floating, bobbing, breathing, or pulsing idle loops, titles that keep drifting after landing, and the same entrance repeated on every scene (the subtle `2–4 px` camera drift is a lens texture, not an idle loop on landed elements). Vary entrances across the film.
+   - **Move-Scaled Motion Blur:** scale blur to speed, peaking on the fastest frame: `6 to 12 px` on text and UI elements, `15 to 20 px` on full-frame camera moves, horizontal-only on horizontal moves.
+   - **Motivated Transitions:** let transitions be caused by something on screen: a **zoom through a clicked button** (camera tracks in, the button scales past the frame, its fill becomes the next scene), an **iris opening from the click point**, a UI morph, a directional whip, or a **3-frame dip cut** (darken the outgoing frame about `40%` for `3 frames` before a hard cut). Avoid default crossfades between worlds.
 4. **Pacing & Shot Architecture:**
    - Target **1.2–2.8 s average shot length** across a 45–60 s launch film: open on a sparse, quiet visual or single-word editorial hook (`0–5 s`), reveal real product workflows through spring settles and `18–30 frame` ease-in-out UI zooms (with `>= 6`-sample 180° shutter motion blur on fast moves), hit the hero reveal on the musical drop, and close on a clean wordmark/URL end card.
 5. **Audio & Sound Design:**
@@ -36,9 +39,10 @@ Use when creating a 30–90 second launch film, software showcase, or app promo 
 ## Retention Rules
 - Always show real high-resolution product screens large enough to read on a phone (`85–90%` width on 9:16), never bury real UI inside decorative borders or fake cards.
 - Match light UI on light canvas and dark UI on dark canvas so the window separates subtly via soft shadow and rim light rather than harsh contrast boxes.
+- Landed titles and cards hold dead still; motion belongs to the product UI, the cursor, or the camera.
 
 ## Output Format
 Deliver:
 1. **Storyboard & Beat Map:** shot number, timecode, duration, real UI capture state, 3D tilt/cursor coordinates, exact 2–6 word editorial headline, motion easing, canvas/palette, and audio/kick/whoosh sync.
 2. **Sound Cue Sheet + CapCut / Remotion / Motion Recipe:** foley/UI-click timestamps, music drop point, exact installed font family (`Inter` / `Geist` / `Instrument Serif`), 3D rig parameters, soft shadow values, and real-capture zoom coordinates.
-3. **Pre-Flight Checklist:** 24 fps cinema cadence (or platform fps), zero neon pills/grids/fake stat cards/telemetry HUDs, real `2x` product capture in 3D perspective, `>= 8%` whitespace margins, continuous music under end card, and `-14 LUFS` / `<= -1.5 dBTP` mix check.
+3. **Pre-Flight Checklist:** 24 fps cinema cadence (or platform fps), zero neon pills/grids/fake stat cards/telemetry HUDs, real `2x` product capture in 3D perspective, `>= 8%` whitespace margins, role-based easing with dead-still landed titles and motivated transitions, continuous music under end card, and `-14 LUFS` / `<= -1.5 dBTP` mix check.
