@@ -4,7 +4,7 @@ description: "Use when given a motion design / animation / launch video / social
 ---
 # Motion storyboard from a brief
 
-If a local library exists at `/workspace/motion-lab/library.json`, read it first for any custom families and updated benchmarks; otherwise run standalone using the measured benchmark table and real-creator design rules below.
+If a local library exists at `~/.video-edit-lab/library.json`, read it first for any custom families and updated benchmarks; otherwise run standalone using the measured benchmark table and real-creator design rules below.
 
 ## Benchmarks measured so far (update as batches grow)
 | Format | Median avg shot length | Median loudness |

@@ -4,7 +4,7 @@ description: "Use when asked to study, break down, or learn from motion design /
 ---
 # Motion video analysis
 
-Use this workflow to study and quantitatively break down any motion design, ad, explainer, or launch video. If a shared library exists at `/workspace/motion-lab/library.json` (keys: `families`, `videos`, `batches`), merge new findings into it; otherwise run standalone in your current working directory and save per-video outputs (`REPORT.md`, `stats.json`, and contact sheets) locally.
+Use this workflow to study and quantitatively break down any motion design, ad, explainer, or launch video. If a shared library exists at `~/.video-edit-lab/library.json` (keys: `families`, `videos`, `batches`), merge new findings into it; otherwise run standalone in your current working directory and save per-video outputs (`REPORT.md`, `stats.json`, and contact sheets) locally.
 
 ## Per video
 1. **Download.** Run `pip install -U yt-dlp`. Resolve short links first with `curl -L`, then run `yt-dlp`, saving the info JSON (creator, caption, hashtags, sound, views, duration).

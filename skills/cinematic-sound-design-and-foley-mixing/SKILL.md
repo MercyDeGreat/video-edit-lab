@@ -9,7 +9,7 @@ Use this skill on any edit where audio needs to feel cinematic, physical, and ex
 ## Curated Real Sound Library & Zero-Reuse Rule
 - **Never reuse one single music track across multiple videos or showcase demos.** Match every edit to its own genre-appropriate, BPM-verified real music bed and bespoke layered foley.
 - **Zero AI-generic or synthesized audio slop:** Never synthesize fake Python/numpy sine-wave clicks, white-noise whooshes, cartoon boings, tinny stock risers, or generic EDM loops. Always draw from verified, human-recorded, license-safe audio files (CC0, CC BY-SA, or royalty-free studio recordings).
-- **8-Family Production Sound Architecture (100+ verified recordings recommended in local library `/workspace/sound_library_100/`):**
+- **8-Family Production Sound Architecture (100+ verified recordings recommended in local library `./sound_library/`):**
   1. **Genre-Matched Music Beds (BPM-indexed):** Separate tracks for Dark Minimal/UI Launches, Warm Lo-Fi/Talking-Head, Punchy Hip-Hop/Trap Velocity, Vox-Style Documentary Pulse, High-Tempo Kinetic Percussion, Acoustic/Lifestyle Macro, and Filmic Cinema Score.
   2. **Tactile UI & Mechanical Clicks:** Close-mic mouse clicks, laptop single keys, mechanical keyboard switches, metallic dials, light-switch latches (Apple/Linear/Figma aesthetic).
   3. **Paper, Collage & Documentary Foley:** Paper slides, page turns, highlighter/marker strokes, pencil scratches, paper rips/slices, scissors cuts, tape peels (Vox/Johnny Harris aesthetic).
