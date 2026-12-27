@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import statistics
 import subprocess
 import tempfile
 from pathlib import Path
@@ -12,6 +13,7 @@ from pathlib import Path
 ROLES = {"setup", "tension", "proof", "payoff", "reaction", "dialogue", "detail", "action", "shot"}
 AUTO_FX = {"punch_zoom", "velocity_ramp"}
 PROTECTED = {"dialogue", "proof", "reaction", "setup", "tension", "payoff"}
+PACED_ROLES = ROLES - {"dialogue", "shot"}
 STYLES = Path(__file__).resolve().parent.parent / "styles"
 
 
@@ -61,8 +63,24 @@ def add_options(parser):
     parser.add_argument("--plan-only", action="store_true", help="Write shot decisions without rendering")
 
 
+def approved_pacing(data):
+    """One vote per role per approved edit. Never retain paths, footage or transcript text."""
+    if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("shots"), list):
+        raise ValueError("Choose an edit_decisions.json report.")
+    values = {}
+    for shot in data["shots"]:
+        if not isinstance(shot, dict):
+            raise ValueError("Invalid shot in approved edit.")
+        role = shot.get("role")
+        if role in PACED_ROLES and not shot.get("protected") and "slot" not in shot:
+            values.setdefault(role, []).append(number(shot["duration_s"], 0.001))
+    if not values:
+        raise ValueError("Approve a story with at least one labelled, non-dialogue shot.")
+    return {"style": data.get("style"), "approved": {r: statistics.median(v) for r, v in values.items()}}
+
+
 def read_preferences(path):
-    settings = {"avoid": set(), "extra": {}, "history": []}
+    settings = {"avoid": set(), "extra": {}, "history": [], "pace": {}}
     if path is None:
         return settings
     data = read_json(path)
@@ -72,7 +90,17 @@ def read_preferences(path):
         or not isinstance(data.get("history"), list)
     ):
         raise ValueError("Expected a Video Edit Lab feedback profile.")
+    votes = {}
     for change in data["history"]:
+        if isinstance(change, dict) and "approved" in change:
+            style, values = change.get("style"), change["approved"]
+            if style is not None and not isinstance(style, str):
+                raise ValueError("Invalid profile style.")
+            if not isinstance(values, dict) or not values or set(values) - PACED_ROLES:
+                raise ValueError("Invalid approved durations.")
+            for role, duration in values.items():
+                votes.setdefault((style, role), []).append(number(duration, 0.001))
+            continue
         if not isinstance(change, dict) or not isinstance(change.get("role"), str):
             raise ValueError("Invalid preference record.")
         role = change["role"]
@@ -85,6 +113,7 @@ def read_preferences(path):
         else:
             raise ValueError("Unknown preference. Expected an automatic effect or extra seconds.")
     settings["history"] = data["history"]
+    settings["pace"] = {key: statistics.median(samples) for key, samples in votes.items()}
     return settings
 
 
@@ -96,6 +125,7 @@ def feedback():
     group.add_argument("--avoid", choices=sorted(AUTO_FX))
     group.add_argument("--extra-seconds", type=float)
     group.add_argument("--reject-shot", type=int, help="One-based shot number from --decisions")
+    group.add_argument("--approve-edit", type=Path, metavar="REPORT", help="Learn role timing from an approved edit_decisions.json")
     group.add_argument("--undo", action="store_true")
     parser.add_argument("--decisions", type=Path)
     args = parser.parse_args()
@@ -105,6 +135,13 @@ def feedback():
         if not history:
             parser.error("No previous change to undo.")
         history.pop()
+    elif args.approve_edit:
+        if args.role or args.decisions:
+            parser.error("--approve-edit reads the style and roles from its report.")
+        try:
+            history.append(approved_pacing(read_json(args.approve_edit)))
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            parser.error(str(exc))
     elif args.reject_shot is not None:
         if not args.decisions or args.role:
             parser.error("--reject-shot needs --decisions. The role comes from the selected shot.")
@@ -210,6 +247,10 @@ def direct(shot, mode, prefs, previous_fx_end, policy=None):
     shot.update(fx=[], fx_params={}, mode=mode, motion={})
     if mode == "none":
         reason = "Effects switched off."
+    elif shot.get("focus") or shot.get("framing", {}).get("mode") in {"fit", "crop", "follow"}:
+        if mode != "auto":
+            raise ValueError("A kinetic effect would override the chosen framing. Use --fx auto or none, or --framing center without focus.")
+        reason = "Protect the visible subject and keep the selected framing."
     elif mode != "auto":
         if __package__:
             from .kinetic_fx import normalize_effect_name
@@ -292,6 +333,12 @@ def write_decisions(out_dir, shots, style=None):
             s["effect_reason"],
         ]
         lines.append("| " + " | ".join(v.replace("|", " / ").replace("\n", " ") for v in fields) + " |")
+    for i, s in enumerate(shots, 1):
+        if "framing" in s:
+            layout = s["framing"]
+            lines.extend(["", f"**Shot {i} · {layout['mode']}** {layout['reason']}"])
+            if s.get("preview"):
+                lines.extend(["", f"![Source samples for shot {i}]({s['preview']})"])
     (out_dir / "edit_decisions.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -340,6 +387,9 @@ def shot_requests(clips, story=None, cutlist=None):
                 if len(beats) == 1
                 else f"Overlapping beats {', '.join(map(str, beats))} share one source range."
             )
+            reviews = item.get("reviews", [])
+            for note in reviews:
+                reason += f" Compare beats {note['beat']} and {note['with']} ({note['reason']})."
             rows.append(
                 {
                     "clip": item["media_path"],
@@ -347,13 +397,15 @@ def shot_requests(clips, story=None, cutlist=None):
                     "in": item["source_in_s"],
                     "seconds": item["duration_s"],
                     "why": reason,
+                    "reviews": reviews,
                 }
             )
     if not isinstance(rows, list) or not rows:
         raise ValueError("Supply a nonempty list of shots.")
+    allowed = {"clip", "in", "seconds", "role", "why", "focus" if story else "reviews"}
     result = []
     for i, row in enumerate(rows, 1):
-        if not isinstance(row, dict) or set(row) - {"clip", "in", "seconds", "role", "why"}:
+        if not isinstance(row, dict) or set(row) - allowed:
             raise ValueError(f"Unexpected shot fields at row {i}.")
         name = row.get("clip")
         candidates = [c for c in clips if name in (c["name"], c["path"])]
@@ -365,7 +417,7 @@ def shot_requests(clips, story=None, cutlist=None):
     return result
 
 
-def plan_shots(clips, args, card, default_seconds):
+def plan_shots(clips, args, card, default_seconds, *, frame_shot=None):
     """Calculate source windows in whole frames. Never repeat material to fill a time cap."""
     fps = args.fps
     prefs = read_preferences(args.preferences)
@@ -380,6 +432,7 @@ def plan_shots(clips, args, card, default_seconds):
         source = number(row.get("in", 0))
         available = clip["duration_s"] - source
         fixed = "seconds" in row
+        reason = row["why"]
         if fixed:
             seconds = number(row["seconds"], 1 / fps - 1e-5)
             if seconds > available + 1 / fps:
@@ -390,7 +443,12 @@ def plan_shots(clips, args, card, default_seconds):
             seconds = available
         else:
             seconds = policy.get("durations", {}).get(role, default_seconds)
-            seconds += prefs["extra"].get(role, 0)
+            learned = prefs["pace"].get((card.get("id"), role))
+            if role in prefs["extra"]:
+                seconds += prefs["extra"][role]
+            elif learned is not None:
+                seconds = max(1 / fps, learned)
+                reason += f" Approved {role} pacing targets {seconds:.2f}s before source limits."
         # Quantize the running endpoint. Rounding every short shot separately
         # adds a systematic timing error that can grow to seconds over a long cut.
         elapsed = round(elapsed + min(seconds, available), 9)
@@ -408,7 +466,9 @@ def plan_shots(clips, args, card, default_seconds):
             "name": f"Shot_{len(segments) + 1:02d}_{Path(clip['name']).stem[:24]}",
             "media_path": clip["path"],
             "role": role,
-            "selection_reason": row["why"],
+            "selection_reason": reason,
+            "reviews": row.get("reviews", []),
+            **({"focus": row["focus"]} if "focus" in row else {}),
             "source_in_s": source,
             "source_duration_s": clip["duration_s"],
             "available_s": round(available, 6),
@@ -417,6 +477,8 @@ def plan_shots(clips, args, card, default_seconds):
             "has_audio": clip["has_audio"],
             "protected": bool(args.cutlist),
         }
+        if frame_shot:
+            frame_shot(shot, clip, len(segments) + 1)
         end_of_last_effect = direct(shot, args.fx, prefs, end_of_last_effect, policy)
         segments.append(shot)
         cursor += frames

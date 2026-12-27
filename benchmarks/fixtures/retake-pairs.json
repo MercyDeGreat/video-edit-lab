@@ -1,0 +1,14 @@
+[
+  {"case":"mic-demo",       "first":"This is how my voice sounds outside.", "second":"This is how my voice sounds outside.", "remove":false},
+  {"case":"emphasis",       "first":"We did it without a budget.", "second":"We did it without a budget.", "remove":false},
+  {"case":"echo",           "first":"Do we get a second chance?", "second":"Do we get a second chance?", "guest":true, "remove":false},
+  {"case":"late-callback",  "first":"This part will make sense later.", "second":"This part will make sense later.", "gap":8, "remove":false},
+  {"case":"currency",       "first":"It costs $50 for one person.", "second":"It costs €50 for one person.", "remove":false},
+  {"case":"correction",     "first":"I would buy this camera.", "second":"I would not buy this camera.", "remove":false},
+  {"case":"short-reaction", "first":"No way!", "second":"No way!", "remove":false},
+  {"case":"fresh-line",     "first":"How much?", "second":"Seven dollars.", "remove":false},
+  {"case":"clean-retake",   "first":"We did it without a budget.", "second":"We did it without a budget.", "remove":true},
+  {"case":"false-start",    "first":"I want to show", "second":"I want to show you something.", "remove":true},
+  {"case":"second-take",    "first":"Open the settings menu and tap save.", "second":"Open the settings menu and tap save.", "remove":true},
+  {"case":"restart",        "first":"So the trick is", "second":"So the trick is to wait.", "remove":true}
+]

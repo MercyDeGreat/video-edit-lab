@@ -4,7 +4,7 @@
 
 Created by [@MercyDeGreat](https://github.com/MercyDeGreat).
 
-A reviewer says “The first mic costs $50” and “The second mic costs $500.” A text similarity check once cut the first line. Video Edit Lab now keeps both prices, flags the pair for review and records the decision in the paper edit. [Run the comparison yourself](benchmarks/README.md).
+Say the same sentence into two microphones. The words match, but the difference in sound is the whole point. Video Edit Lab keeps both recordings by default and marks the pair in the paper edit and timeline. You can confirm a retake by its source number. [Try the two-sample test](benchmarks/README.md).
 
 ## Try an edit with the included footage
 
@@ -27,7 +27,9 @@ Open `out/study/edit_decisions.md`. The four shots put two untreated views next 
 | A reference and your own footage | Use [recreate_style.py](scripts/recreate_style.py) to match pacing and movement. This montage tool uses music and effects for audio. Use the main pipeline for spoken sound. |
 | Feedback on a previous cut | [Save an editing preference](scripts/README.md#local-preferences), such as a longer payoff or fewer zooms. |
 
-`--fx auto` considers visible movement, available footage, sound, shot purpose and time since the last accent. A straight cut is often the best result. Use `--fx none` for no kinetic effects. These are inspectable rules. The agent or editor supplies the creative brief and the shots that prove it.
+`--fx auto` considers visible movement, available footage, sound, shot purpose and time since the last accent. The editor or agent supplies the brief and the shots that prove it.
+
+The [main pipeline](scripts/README.md#framing-and-cut-review) samples each shot for the plan preview. For a vertical version it can follow a presenter or protect the part of a screen you point out. After export, open the cut report to inspect the frames on either side of each edit and check for audio spikes. To reuse the pacing of an approved story, [save a local profile](scripts/README.md#local-preferences).
 
 ## Use with an editing agent
 
@@ -109,13 +111,14 @@ These are earlier examples. Their measurements describe those particular edits. 
 Click any section below to inspect the full technical toolkit.
 
 <details>
-<summary><strong>14 Python tools (scripts/)</strong></summary>
+<summary><strong>15 Python files (scripts/)</strong></summary>
 
 Full copy-paste commands live in [scripts/README.md](scripts/README.md).
 
 | Script | What it does |
 |---|---|
 | [scripts/editorial.py](scripts/editorial.py) | Save or undo local preferences and explain the choices behind each edit. |
+| [scripts/cut_review.py](scripts/cut_review.py) | Plan framing, soften audio joins and check the rendered cut points. |
 | [scripts/doctor.py](scripts/doctor.py) | **Setup check** verifies Python, `ffmpeg`, `ffprobe`, and the Python packages, lists optional extras (OpenTimelineIO, Whisper, Node.js, Chrome) with one-line install hints, and supports `--json`. |
 | [scripts/recreate_style.py](scripts/recreate_style.py) | **Reference matching** extracts any reference video's pacing, beat map, motion energy, and color mood, scores your raw clips for sharpness and action peaks, auto-crops baked-in letterbox or pillarbox bars, and renders an original remix MP4 + `.otio`/`.fcpxml`/`.edl` timeline + contact sheet. |
 | [scripts/kinetic_fx.py](scripts/kinetic_fx.py) | **Motion effects** renders smooth S-curve velocity speed ramps (optical-flow slow-mo + shutter motion blur), beat-synced punch-zooms, damped impact camera shake (zero black borders), warm optical halation flash hits, and directional whip blur. |
@@ -209,6 +212,7 @@ video-edit-lab/
 │   ├── README.md
 │   ├── requirements.txt
 │   ├── editorial.py
+│   ├── cut_review.py
 │   ├── doctor.py
 │   ├── recreate_style.py
 │   ├── kinetic_fx.py

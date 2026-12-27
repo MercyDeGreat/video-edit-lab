@@ -2,16 +2,42 @@
 
 ## Does a comparison survive?
 
-Run `python3 benchmarks/evaluate.py` from the repository root. You can test a different Video Edit Lab checkout with `--checkout path/to/checkout`. The evaluator runs that checkout's CLI, reads its actual V1 source times and checks the kept beat IDs in order. A mismatch returns exit code 1.
+Run `python3 benchmarks/evaluate.py` from the repository root. The evaluator calls the CLI, checks the V1 source ranges and verifies the review queue. A failed expectation returns exit code 1.
 
-The [nine-line transcript](fixtures/mic-comparison.json) contains two prices, one deliberate retake, two speakers sharing a line and a reversal of opinion. Only beat 4 should go. This is a small regression test, not a general accuracy estimate.
+The [two microphone samples](fixtures/mic-ab.json) have the same speaker, timing pattern and words. Their different recordings are the comparison. The previous default kept 2.2 seconds of speech. Both the new default and the optional cleanup keep the two samples, 4.4 seconds before frame rounding. These fixtures supply synthetic timestamps. They do not test speech recognition or sound quality.
 
-| Version | Correct lines kept | False removals | True retakes removed |
+The [nine-line example](fixtures/mic-comparison.json) has different prices, two people agreeing, a reversal of opinion and one real retake. Beat 4 is the unwanted take. The default keeps it for confirmation along with the eight wanted lines.
+
+| Run | Intended lines kept | Unwanted deletions | Retakes removed |
 |---|---:|---:|---:|
 | v1.0.0 at `41d6938` | 5 of 8 | 3 | 1 of 1 |
-| Revised safe mode | 8 of 8 | 0 | 1 of 1 |
+| Current default | 8 of 8 | 0 | 0 of 1 |
+| Optional `--retakes safe` | 8 of 8 | 0 | 1 of 1 |
+| After confirming `--cut-beat 4` | 8 of 8 | 0 | 1 of 1 |
 
-The old cut lost the $50 price, the guest's reply and the affirmative statement before the reversal. The new report asks for review on all three pairs. Run the wider suite with `python3 -m unittest discover -s tests -v`.
+Use `--checkout path/to/older/checkout` to score an older default against the original nine-line target, which expects removal of beat 4. Run `python3 -m unittest discover -s tests -v` for the wider suite.
+
+## What does each detector flag?
+
+Run `python3 benchmarks/compare_retakes.py`. The [12 pairs](fixtures/retake-pairs.json) include four intended removals and eight intentional or distinct deliveries. The emphasis and clean-retake examples deliberately have identical words, speaker and times. Only their intended meaning differs. No text-only detector can distinguish those two examples. This is a small diagnostic set used during development.
+
+| Behavior | Intended removals selected out of 4 | Other pairs selected out of 8 |
+|---|---:|---:|
+| Video Edit Lab default deletions | 0 | 0 |
+| Video Edit Lab review prompts | 4 | 7 |
+| Video Edit Lab optional exact-repeat deletions | 2 | 1 |
+| MakeMyClip repeated-phrase proposals | 4 | 6 |
+
+A review prompt asks for a decision. An automatic cut changes the result. In this set optional cleanup misses two incomplete starts and drops one deliberate repetition. Keep review mode on for performances. No row measures the quality of a finished video.
+
+The external check ran only the [MakeMyClip findRetakes function and its normalization helper](https://github.com/MakeMyClip/editor/blob/24392f8c73b486853c0481833d64b6d2160258fb/src/timeline/transcript.ts) at commit `24392f8` in isolation on Node 24. It receives words without speaker labels. The adapter splits each line at spaces and spreads its words evenly over 2.2 seconds. A match counts only when the proposed range covers exactly the first line. The check leaves out transcription, any agent review and rendering.
+
+To repeat it with a trusted local build of that revision, supply the compiled module exporting `findRetakes`. Use a JSON object mapping each case name to a boolean for other tools.
+
+```sh
+node benchmarks/retake_adapter.mjs /path/to/dist/timeline/transcript.js > proposals.json
+python3 benchmarks/compare_retakes.py --proposals proposals.json
+```
 
 ## Does the edit feel natural?
 
@@ -33,5 +59,7 @@ python3 benchmarks/blind_review.py out/current/05_master.mp4 out/other/05_master
 - The tool shuffles labels, strips file metadata and puts the answer key outside the reviewer directory. Check for identifying graphics or spoken credits before sharing. Use a new directory for each pair.
 - Give reviewers only `review/`. Use both viewing orders across reviewers and ask them to record a timestamp and reason before revealing the key. Rate meaning, pacing, clarity, sound and restraint separately. Report ties, sample size and any missing ratings.
 - This test is deliberately narrow. Also try a screen tutorial, an action sequence and a quiet reaction. For a fair comparison, disclose model, editor version, brief, manual changes, output settings and render time.
+
+Before revealing the key, run `python3 benchmarks/tally.py out/pair-01/review/scores.csv`. Use one combined sheet per pair, with a unique ID for each reviewer and one row per cut. The tally compares ratings within each reviewer and reports wins, ties and missing pairs separately for each criterion. Leave missing scores blank.
 
 Both local dialogue renders ran for 288 frames. The black-frame warning matched the source in both. Those measurements do not establish a viewer preference. No human ratings are included.

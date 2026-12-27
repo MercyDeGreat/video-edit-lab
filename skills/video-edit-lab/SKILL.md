@@ -11,9 +11,9 @@ Work from the directory containing `skills/`, `styles/` and `scripts/`. If only 
 
 1. Read the brief and inspect the footage, including the audio. Find the moment that answers the viewer's question. Name the source file and time. If the footage does not show the answer, identify the missing shot.
 2. Choose the smallest set of playbooks below that fits this edit. Use a style card for starting settings. Keep explicit instructions, the speaker's meaning and source continuity ahead of preset timing.
-3. For dialogue, build a paper edit from the transcript. Compare both lines in every flagged pair. Keep price differences, changed conditions, corrections, two speakers agreeing and intentional pauses. Use `--retakes review` if the speaker labels or repeated lines are uncertain.
+3. For dialogue, build a paper edit with the default review mode. Compare both recordings in each flagged pair. A speaker testing microphones may repeat the same line for each sample. Listen for changes in equipment or surroundings. Keep emphasis, corrections and two speakers agreeing. Confirm a redundant take with `--cut-beat ID` only when the source or brief supports it.
 4. For a visual sequence, list the shots in viewing order. Give each a role and a specific reason. In a microphone test, let the audience hear the same phrase through each microphone, keep music out of both samples and leave a moment for the listener to decide before the verdict.
-5. Review the cut with `--plan-only`. Check `edit_decisions.md` against the actual footage. Replace a generic reason such as “increase retention” with the information the shot adds. Remove a cut, title or effect that obscures the evidence.
+5. Run `--plan-only` and inspect the source strips linked in `edit_decisions.md`. Check the start, middle and end of a gesture, reaction, product reveal or screen change against the original footage. A strip can miss the decisive frame. For a screen demo, mark the region containing the control and its result with `focus`, or use a proof shot to show the entire screen. Remove a cut, title or effect that hides evidence.
 
 ## Plan and render
 
@@ -33,11 +33,11 @@ python3 scripts/run_pipeline.py --clips raw --story story.json --style field-tes
 
 For a spoken edit use `--cutlist` with the paper edit's JSON instead of `--story`. Use `recreate_style.py` for a montage with a separate soundtrack. It does not preserve spoken source audio. See `scripts/README.md` for commands.
 
-Rerun the chosen plan without `--plan-only` to render. Play the transitions with headphones, check captions at phone size, and read the audit and mix reports. Distinguish warnings and skipped checks from passes. Deliver the MP4, requested timeline exports and any unresolved decisions. Verify an import in the requested editor before claiming that it worked.
+Rerun the chosen plan without `--plan-only` to render. Inspect `cut_review.json` and the frames on both sides of each cut. Play flagged transitions with headphones. If a flash is accidental, move the source boundary to a clean frame without losing a word or gesture, then render and check again. Preserve intentional flashes and sound hits. Check captions at phone size and review the mix and audit results. Deliver the MP4, requested timelines and any unresolved warnings. Verify imports before reporting success.
 
 ## Apply corrections
 
-Apply one-off notes to the current story or cut list. Save a lasting rule only when the user wants to reuse it. For example, `python3 scripts/editorial.py --preferences mine.velprefs.json --role payoff --extra-seconds 0.6` adds time to flexible payoff shots. Supply the same `--preferences` path on future runs. Use `--undo` to reverse the latest saved rule. Keep this file in the project, outside the installation.
+Apply one-off notes to the current story. When the user wants to reuse an approved edit's pacing, run `python3 scripts/editorial.py --preferences mine.velprefs.json --approve-edit out/test/edit_decisions.json`. Supply the same profile on a future story with the same style. Use `--undo` to reverse the last saved rule. Keep profiles local, outside the installation.
 
 ## Choose a playbook
 
@@ -65,4 +65,4 @@ Apply one-off notes to the current story or cut list. Save a lasting rule only w
 
 ---
 
-The full checkout includes 32 playbooks alongside this router, 12 style cards in `styles/` and 14 Python tools in `scripts/`. The repository also includes a sound catalog at `docs/sound_library_catalog.md`. Verify the actual media paths before planning any cue.
+The full checkout includes 32 playbooks alongside this router, 12 style cards in `styles/` and 15 Python files in `scripts/`. The repository also includes a sound catalog at `docs/sound_library_catalog.md`. Verify the actual media paths before planning any cue.

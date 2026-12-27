@@ -29,8 +29,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 
 if __package__:
-    from . import editorial
+    from . import cut_review, editorial
 else:
+    import cut_review
     import editorial
 
 VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".m4v", ".webm", ".avi"}
@@ -72,12 +73,18 @@ def probe_media(path: Path) -> Dict[str, Any]:
         raise ValueError(f"No video stream in {path.name}.")
     a_stream = next((s for s in streams if s.get("codec_type") == "audio"), None)
     dur = float(v_stream.get("duration") or fmt.get("duration") or 0.0)
+    width, height = int(v_stream["width"]), int(v_stream["height"])
+    # FFmpeg applies phone rotation metadata before the framing filters run.
+    rotation = next((side["rotation"] for side in v_stream.get("side_data_list", []) if "rotation" in side),
+                    v_stream.get("tags", {}).get("rotate", 0))
+    if round(float(rotation)) % 180 == 90:
+        width, height = height, width
     return {
         "path": str(path.resolve()),
         "name": path.name,
         "duration_s": round(dur, 4),
-        "width": int(v_stream.get("width", 0)) if v_stream else 0,
-        "height": int(v_stream.get("height", 0)) if v_stream else 0,
+        "width": width,
+        "height": height,
         "fps": parse_fps(v_stream.get("avg_frame_rate", "24/1")) if v_stream else 24.0,
         "has_audio": a_stream is not None,
     }
@@ -417,8 +424,8 @@ def render_master(
                 ])
                 v_filters.append(
                     f"[{idx}:v]"
-                    f"scale={width}:{height}:force_original_aspect_ratio=increase,"
-                    f"crop={width}:{height},{editorial.frame_filter(seg['duration_s'], fps)}[v{idx}]"
+                    f"{cut_review.scale_filter(seg, width, height)},"
+                    f"{editorial.frame_filter(seg['duration_s'], fps)}[v{idx}]"
                 )
 
         concat_inputs = "".join(f"[v{i}]" for i in range(len(segments)))
@@ -458,7 +465,7 @@ def render_master(
         fade_out_start = max(0.0, total_duration - 0.85)
         clip_fade = f"afade=t=in:st=0:d=0.005,afade=t=out:st={max(0, total_duration-0.01):.4f}:d=0.01"
 
-        if any_clip_audio and music_path and music_path.exists():
+        if any_clip_audio:
             a_inputs: List[str] = []
             a_filters: List[str] = []
             for idx, seg in enumerate(segments):
@@ -470,12 +477,14 @@ def render_master(
                     ])
                     a_filters.append(
                         f"[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
-                        f"apad,atrim=0:{seg['duration_s']:.6f},asetpts=PTS-STARTPTS[a{idx}]"
+                        f"apad,atrim=0:{seg['duration_s']:.6f},asetpts=PTS-STARTPTS"
+                        f"{cut_review.soften_edges(segments, idx)}[a{idx}]"
                     )
                 else:
                     a_inputs.extend(["-f", "lavfi", "-t", f"{seg['duration_s']:.4f}", "-i", "anullsrc=r=48000:cl=stereo"])
                     a_filters.append(f"[{idx}:a]asetpts=PTS-STARTPTS[a{idx}]")
 
+        if any_clip_audio and music_path and music_path.exists():
             music_idx = len(segments)
             a_inputs.extend(["-stream_loop", "-1", "-t", f"{total_duration:.4f}", "-i", str(music_path.resolve())])
             a_concat = "".join(f"[a{i}]" for i in range(len(segments)))
@@ -518,22 +527,6 @@ def render_master(
             ], check=True)
             mix_mode = "music_bed_only"
         elif any_clip_audio:
-            a_inputs = []
-            a_filters = []
-            for idx, seg in enumerate(segments):
-                if seg.get("has_audio", False):
-                    a_inputs.extend([
-                        "-ss", f"{seg['source_in_s']:.4f}",
-                        "-t", f"{seg['duration_s']:.4f}",
-                        "-i", seg["media_path"],
-                    ])
-                    a_filters.append(
-                        f"[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
-                        f"apad,atrim=0:{seg['duration_s']:.6f},asetpts=PTS-STARTPTS[a{idx}]"
-                    )
-                else:
-                    a_inputs.extend(["-f", "lavfi", "-t", f"{seg['duration_s']:.4f}", "-i", "anullsrc=r=48000:cl=stereo"])
-                    a_filters.append(f"[{idx}:a]asetpts=PTS-STARTPTS[a{idx}]")
             a_concat = "".join(f"[a{i}]" for i in range(len(segments)))
             a_filters.append(
                 f"{a_concat}concat=n={len(segments)}:v=0:a=1,"
@@ -670,6 +663,13 @@ def render_pipeline_markdown(report: Dict[str, Any]) -> str:
     for label, path_val in report["artifacts"].items():
         if path_val:
             lines.append(f"- **{label}:** {bt}{path_val}{bt}")
+    if report.get("joins"):
+        lines.extend(["", "## Cut points", ""])
+        for row in report["joins"]:
+            label = f"Frame {row['frame']} ({row['time_s']:.3f}s)"
+            if row.get("preview"):
+                label = f"[{label}]({row['preview']})"
+            lines.append(f"- {label} · " + (" ".join(row["flags"]) or "No flash or audio spike flagged."))
     return "\n".join(lines) + "\n"
 
 
@@ -697,6 +697,8 @@ def main() -> int:
     source.add_argument("--story", type=Path, help="Ordered shots with roles, reasons and optional source ranges")
     source.add_argument("--cutlist", type=Path, help="Render the V1 order and source ranges of a rough cut")
     parser.add_argument("--style", help="Style card ID. Explicit CLI flags take precedence.")
+    parser.add_argument("--framing", choices=("auto", "center", "fit"),
+                        help="Protect faces and focus regions, force center crop, or fit the entire picture")
     editorial.add_options(parser)
     preliminary, _ = parser.parse_known_args()
     try:
@@ -707,6 +709,9 @@ def main() -> int:
                 if k in {"fps", "lut-preset", "target-lufs", "aspect", "fx"}}
     parser.set_defaults(**defaults)
     args = parser.parse_args()
+    if args.framing is None:
+        # Manual kinetic effects already have a fixed crop in their own renderer.
+        args.framing = "auto" if args.fx.strip().lower() in {"", "none", "auto"} else "center"
     if not 1 <= args.fps <= 240 or (args.max_duration is not None and not 0 < args.max_duration < float("inf")):
         parser.error("Choose a positive duration and frame rate between 1 and 240.")
 
@@ -774,9 +779,13 @@ def main() -> int:
     print(f"  [PASS] {s1_summary}")
 
     # Decide before touching the persistent sound library. Preview and render use the same plan.
+    def frame_shot(shot, clip, index):
+        preview = out_dir / "shot_review" / f"shot_{index:04d}.jpg" if args.plan_only else None
+        cut_review.plan_framing(shot, clip, width / height, args.framing, preview)
+
     try:
         segments, total_duration = editorial.plan_shots(
-            probed_clips, args, card, compute_target_shot_len(target_asl, target_bpm, fps))
+            probed_clips, args, card, compute_target_shot_len(target_asl, target_bpm, fps), frame_shot=frame_shot)
     except (ValueError, KeyError, OSError, TypeError) as exc:
         parser.error(str(exc))
     editorial.write_decisions(out_dir, segments, args.style)
@@ -851,8 +860,8 @@ def main() -> int:
     v1_clips = [{k: s[k] for k in fields} for s in segments]
     a1_clips = [dict(s, name="Audio_" + s["name"]) for s, shot in zip(v1_clips, segments) if shot["has_audio"]]
     markers = [
-        {"name": f"{i:02d}_{s['role']}", "time_s": s["timeline_in_s"],
-         "color": "GREEN" if s["role"] in {"payoff", "proof"} else "BLUE",
+        {"name": "Check repetition" if s["reviews"] else f"{i:02d}_{s['role']}", "time_s": s["timeline_in_s"],
+         "color": "YELLOW" if s["reviews"] else ("GREEN" if s["role"] in {"payoff", "proof"} else "BLUE"),
          "comment": s["selection_reason"] + " " + s["effect_reason"]}
         for i, s in enumerate(segments, 1)
     ]
@@ -988,6 +997,8 @@ def main() -> int:
         out_master=master_path,
     )
     editorial.verify_frames(master_path, segments, fps)
+    review = cut_review.inspect_joins(master_path, segments, fps, out_dir)
+    artifacts["cut_review"] = str(out_dir / "cut_review.json")
     artifacts["master_mp4"] = str(master_path)
     s5_summary = f"Rendered {master_path.name} ({total_duration:.2f}s, mix={render_info['mix_mode']}, 2-pass loudnorm)"
     stages.append({"stage": 5, "name": "Master Render & Mastering", "status": "PASS", "summary": s5_summary})
@@ -1051,7 +1062,7 @@ def main() -> int:
 
     audit_verdict = audit_data.get("overall", "FAIL")
     mix_verdict = mix_data.get("verdict", "FAIL")
-    qa_status = "WARN" if "WARN" in (audit_verdict, mix_verdict) else "PASS"
+    qa_status = "WARN" if review["flagged"] or "WARN" in (audit_verdict, mix_verdict) else "PASS"
     if audit_rc != 0 or audit_verdict == "FAIL" or mix_rc != 0 or mix_verdict == "FAIL":
         qa_status = "FAIL"
         hard_fail = True
@@ -1059,6 +1070,7 @@ def main() -> int:
     orig_status = compare_data["originality"]["status"] if compare_data else "N/A"
     orig_ncc = compare_data["originality"]["mean_ncc"] if compare_data else None
     s6_summary = f"audit_master={audit_verdict}, mix_listen_qa={mix_verdict}, originality={orig_status}"
+    s6_summary += f", flagged joins={review['flagged']}/{len(review['joins'])}"
     stages.append({"stage": 6, "name": "Multi-Gate QA & Reference Diff", "status": qa_status, "summary": s6_summary})
     print(f"  [{qa_status}] {s6_summary}")
 
@@ -1073,6 +1085,7 @@ def main() -> int:
     report: Dict[str, Any] = {
         "tool": "video-edit-lab/run_pipeline.py",
         "project": project,
+        "joins": review["joins"],
         "overall_status": overall_status,
         "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "out_dir": str(out_dir),
@@ -1080,6 +1093,7 @@ def main() -> int:
             "clips": [str(p) for p in clip_paths],
             "reference": str(ref_path) if ref_path else None,
             "aspect": args.aspect,
+            "framing": args.framing,
             "width": width,
             "height": height,
             "fps": fps,

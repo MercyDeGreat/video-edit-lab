@@ -1,0 +1,16 @@
+{
+  "segments": [
+    {
+      "speaker": "host",
+      "start": 0.0,
+      "end": 2.2,
+      "text": "This is how my voice sounds outside."
+    },
+    {
+      "speaker": "host",
+      "start": 2.8,
+      "end": 5.0,
+      "text": "This is how my voice sounds outside."
+    }
+  ]
+}

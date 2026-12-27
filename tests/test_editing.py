@@ -42,7 +42,7 @@ class TranscriptTests(unittest.TestCase):
 
     def test_same_speaker_exact_take(self):
         line = "Use a microphone on the desk."
-        self.assertEqual(self.pair(line, line)[0]["status"], "RETAKE_CUT")
+        self.assertEqual(self.pair(line, line, mode="safe")[0]["status"], "RETAKE_CUT")
 
     def test_keep_short_unknown_speaker_and_late_repetition(self):
         line = "Use a microphone on the desk."
@@ -55,8 +55,8 @@ class TranscriptTests(unittest.TestCase):
             {"keep": [1]},
             {"mode": "off"},
         ):
-            self.assertEqual(self.pair(line, line, **opts)[0]["status"], "KEEP")
-        self.assertEqual(self.pair("No.", "No.")[0]["status"], "KEEP")
+            self.assertEqual(self.pair(line, line, **{"mode": "safe", **opts})[0]["status"], "KEEP")
+        self.assertEqual(self.pair("No.", "No.", mode="safe")[0]["status"], "KEEP")
 
     def test_unassigned_speakers_cannot_confirm_a_retake(self):
         for label in (None, "", " ", "UNKNOWN", "Speaker_Unknown", "Unassigned"):
@@ -65,13 +65,13 @@ class TranscriptTests(unittest.TestCase):
                      speaker=label, status="KEEP")
                 for i in (1, 2)
             ]
-            rough.collapse_retakes(rows)
+            rough.collapse_retakes(rows, mode="safe")
             self.assertEqual([s["status"] for s in rows], ["KEEP", "KEEP"])
         self.assertEqual(rough.speaker_id(0), "0")
 
     def test_manual_cuts_and_review_pairs_are_auditable(self):
         rows = rough.load_transcript_segments(ROOT / "benchmarks/fixtures/mic-comparison.json")
-        rough.collapse_retakes(rows, cut=[9])
+        rough.collapse_retakes(rows, mode="safe", cut=[9])
         md, plan, _ = rough.build_outputs(rows, "mic.mp4", 24, 1920, 1080, 18.9)
         self.assertEqual(plan["summary"]["manual_cuts"], 1)
         self.assertEqual(plan["summary"]["pruned_retakes"], 1)
@@ -82,7 +82,7 @@ class TranscriptTests(unittest.TestCase):
 
     def test_manual_override_does_not_drop_both(self):
         line = "Use a microphone on the desk."
-        a, b = self.pair(line, line, cut=[2])
+        a, b = self.pair(line, line, cut=[2], mode="safe")
         self.assertEqual((a["status"], b["status"]), ("KEEP", "MANUAL_CUT"))
         for opts in ({"keep": [1], "cut": [1]}, {"keep": [3]}, {"cut": [1, 2]}):
             with self.assertRaises(ValueError):
@@ -109,7 +109,7 @@ class TranscriptTests(unittest.TestCase):
 
     def test_fixture_and_markers(self):
         rows = rough.load_transcript_segments(ROOT / "benchmarks/fixtures/mic-comparison.json")
-        rough.collapse_retakes(rows)
+        rough.collapse_retakes(rows, mode="safe")
         rough.retain_pauses(rows, 18.9, [])
         md, plan, edl = rough.build_outputs(rows, "mic.mp4", 24, 1920, 1080, 18.9)
         self.assertEqual([x["beat"] for x in plan["tracks"]["V1_A_ROLL"]], [1, 2, 3, 5, 6, 7, 8, 9])

@@ -19,8 +19,9 @@ python3 scripts/run_pipeline.py --clips review.mp4 --cutlist out/paper/review_cu
 
 Supply both source and transcript for a renderable, text-aware cut. Without a transcript the rough cut uses detected sound levels only. Without a media file the transcript produces a paper edit for review. The main pipeline takes the ordered V1 ranges and linked source sound, with timing rounded to frames. It does not import arbitrary effects, gaps or extra tracks from an NLE. Pass the original source in `--clips`.
 
-- `--retakes safe` drops an earlier line only for adjacent verbatim repeats of five or more words spoken by the same identified speaker within two seconds. It keeps digits, punctuation, case and non-Latin text intact. Unknown speakers, short responses and near matches stay in the edit.
-- `--retakes review` flags possible repeats and keeps them all. Use this for performances, intentional repetition or uncertain speaker labels. `--retakes off` skips comparisons.
+- The default `--retakes review` flags possible repeats and keeps both takes. The first sample can be the control in a microphone test. Check the two source times before choosing a cut. The review note follows the cut list into the shot report and timeline markers. `--retakes off` skips comparison.
+- Opt into `--retakes safe` to remove earlier takes of adjacent verbatim repeats of at least five words from the same identified speaker, zero to two seconds apart. A few English demonstration cues block removal. This mode can still lose deliberate emphasis. Use review mode when in doubt.
+- For a segmented transcript you can add `"intent": "comparison"`, `"emphasis"`, `"reaction"` or `"punchline"` to either line. The pair stays together even in automatic mode unless the editor explicitly cuts it. Comparison and emphasis can hold up to 0.4 seconds of the following pause. A punchline keeps up to 0.65 seconds of the pause just before it. Use `--hold-after` to override these defaults.
 - Add `--keep-beat 4`, `--cut-beat 5` or `--hold-after 3=0.8` to the rough-cut command. Repeat those options for other source IDs. Holds stop at the next original line, even if that line was removed.
 - Inspect `review_ids`, the source decisions and yellow markers. English cues suggest roles for review and preserve a little source room after questions and reactions. They never trigger removal. Check ambiguous speech and deliberate repetition manually.
 - When speakers overlap on the same recording, the paper edit keeps the transcript rows and plays the shared audio once. Check `overlap_groups` and the yellow markers. Removing a transcript line cannot isolate one voice from a mixed recording. Use separate stems if a voice must be muted.
@@ -49,6 +50,22 @@ Roles include `setup`, `tension`, `proof`, `payoff`, `reaction`, `dialogue`, `de
 - Use `--plan-only` on either pipeline. Review `edit_decisions.md` and `edit_decisions.json` before rerunning without the flag. Edit the source story or cut list to make corrections. The decision log is a report.
 - Reference matching preserves the reference rhythm and selects sufficiently long clips by motion, quality and reuse. It creates a montage soundtrack from supplied music or foley. Without them expect silence. Use the main pipeline when preserving spoken sound is essential.
 
+## Framing and cut review
+
+The main pipeline uses `--framing auto`. Inspect the source samples at 10%, 50% and 90% of each selected range in the `--plan-only` report. They show the original frame so you can check what a crop would remove. Inspect the video itself for a brief reaction, a fast gesture or a change of shot.
+
+When the aspect changes, the pipeline can shift the crop to keep detected frontal faces visible. For short shots with one gently moving face in all three samples, it can follow that movement. Separated subjects that cannot fit in the crop, proof shots and missing classifier support use the full image with padding. If no face is detected, check the center crop. Install the OpenCV 4 wheel from the requirements file for the local detector. It does not recognize identities or infer emotions.
+
+For a product, gesture or screen recording, mark the region that needs to stay visible. The four fractions specify left, top, width and height in the displayed source. This example keeps a control near the right edge.
+
+```json
+{"shots":[{"clip":"demo.mp4","role":"proof","why":"Read the export setting.","focus":[0.72,0.3,0.22,0.4]}]}
+```
+
+Use `--framing center` for a fixed center crop or `--framing fit` to preserve the full source. Omit `focus` with either override. Automatic effects respect protected framing. Manual kinetic effects use their own center crop and cannot be combined with protected framing. Framing and effects apply to the MP4. The exported timelines reference the original media.
+
+The main mix fades each side of a discontinuous audio cut for up to 5 ms, leaving continuous source ranges alone. Both rendering pipelines create `cut_review.json` and a frame strip for each internal join. The checks look for isolated black or white frames and unusually large sample changes near the edit. Inspect flagged transitions by ear and eye. A drum hit or a deliberate flash can also trigger a warning. A preview without a render has no final join checks.
+
 ## Local preferences
 
 ```sh
@@ -57,7 +74,13 @@ python3 scripts/editorial.py --preferences mine.velprefs.json --avoid velocity_r
 python3 scripts/run_pipeline.py --clips raw --story story.json --style field-test --preferences mine.velprefs.json --out-dir out/test --plan-only
 ```
 
-To reject an actual effect, point to a shot that used one automatic effect. For example, if shot two used a push, run this command.
+To reuse an approved story's pacing, save its decision report once. Each approval adds the median duration per role for that style. If you approve several edits, each edit gets one vote and the median wins. The profile stores durations, style and roles. Footage, paths and transcript text stay out of it.
+
+```sh
+python3 scripts/editorial.py --preferences mine.velprefs.json --approve-edit out/test/edit_decisions.json
+```
+
+Only flexible shots with a matching style and role use this pacing. Explicit durations, source limits and manual role adjustments take priority. Dialogue, unlabeled shots, cut lists and the montage grid are excluded. The first command below rejects an effect on shot two. The second reverses the latest change, including an approval if that was the last change.
 
 ```sh
 python3 scripts/editorial.py --preferences mine.velprefs.json --decisions out/test/edit_decisions.json --reject-shot 2

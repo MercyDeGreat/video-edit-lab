@@ -43,6 +43,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import analyze_reference as ref_mod  # noqa: E402
+import cut_review
 import editorial
 import kinetic_fx as fx_mod  # noqa: E402
 
@@ -1082,6 +1083,8 @@ def main() -> int:
         ], check=True)
 
         editorial.verify_frames(master_mp4, selected_plan, fps)
+        review = cut_review.inspect_joins(master_mp4, selected_plan, fps, out_dir)
+        print(f"Cut review     : {review['flagged']} of {len(review['joins'])} joins flagged in cut_review.json")
 
         # Export editable NLE timelines (.otio, .fcpxml, .edl)
         timeline_plan = {

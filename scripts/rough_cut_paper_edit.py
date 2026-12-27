@@ -8,7 +8,7 @@ Ingests either:
      (no transcript is inferred in this mode).
 
 Features:
-  - Conservative duplicate removal, editable overrides and a retained review list
+  - Review repeated lines by default, with optional automatic cleanup and editor overrides
   - Configurable dead-air silence pruning with natural breath/J-cut padding
   - Outputs:
       * Human-reviewable Paper Edit Markdown (Hook / Core Beats / Pruned Retakes / Running Time)
@@ -40,6 +40,13 @@ else:
 
 # An omitted speaker is unknown. Never assume two unknown speakers are the same.
 UNKNOWN_SPEAKER = "unknown"
+INTENT_ROLES = {"comparison": "proof", "emphasis": "dialogue", "reaction": "reaction", "punchline": "payoff"}
+# These cues can veto a deletion, never trigger one. Use intent for other languages.
+DEMONSTRATION = re.compile(
+    r"\b(?:(?:how|what)\b.{0,48}\b(?:sounds?|looks?|hears?|sees?)|"
+    r"(?:audio|voice|sound|mic(?:rophone)?|camera|recording)\s+(?:sample|comparison|test)|"
+    r"listen to|compare|versus|before and after)\b", re.I
+)
 
 
 def speaker_id(value: Any) -> str:
@@ -157,12 +164,16 @@ def load_transcript_segments(transcript_path: Path, max_gap_s: float = 0.65) -> 
             txt = str(seg.get("text", "")).strip()
             if not txt:
                 continue
+            intent = seg.get("intent")
+            if intent is not None and (not isinstance(intent, str) or intent not in INTENT_ROLES):
+                raise ValueError(f"Unknown intent at beat {idx}. Choose from {', '.join(INTENT_ROLES)}.")
             raw_segments.append({
                 "id": idx,
                 "start_s": round(float(seg.get("start", 0.0)), 3),
                 "end_s": round(float(seg.get("end", 0.0)), 3),
                 "speaker": speaker_id(seg.get("speaker")),
                 "text": txt,
+                **({"intent": intent} if intent else {}),
             })
     elif isinstance(data, list):
         # Word-level list: group into phrase segments by pause gap or sentence punctuation
@@ -225,8 +236,8 @@ def story_role(text: str) -> str:
 
 
 def collapse_retakes(segments: List[Dict[str, Any]], similarity_threshold: float = 0.62,
-                     window_s: float = 20.0, *, mode="safe", keep=(), cut=()) -> None:
-    """Only collapse adjacent, substantial verbatim deliveries. Similarity prompts review."""
+                     window_s: float = 20.0, *, mode="review", keep=(), cut=()) -> None:
+    """Same words can demonstrate different equipment. Only delete on explicit opt-in."""
     ids = {s["id"] for s in segments}
     keep, cut = set(keep), set(cut)
     if mode not in {"safe", "review", "off"} or keep & cut or (keep | cut) - ids:
@@ -238,14 +249,20 @@ def collapse_retakes(segments: List[Dict[str, Any]], similarity_threshold: float
         # Retain digits, signs, punctuation, units, negations, and non-Latin scripts.
         return " ".join(unicodedata.normalize("NFC", text).split())
 
-    for i, seg in enumerate(segments):
-        seg["role"] = story_role(seg["text"])
+    for seg in segments:
+        seg["role"] = INTENT_ROLES.get(seg.get("intent"), story_role(seg["text"]))
         seg.pop("review", None)
+        if seg.get("reason") != "speech_activity":
+            seg.update(status="KEEP", reason="clean_delivery")
         if seg["id"] in cut:
             seg.update(status="MANUAL_CUT", reason="removed by editor")
-            continue
-        if seg["id"] in keep:
+        elif seg["id"] in keep:
             seg.update(status="KEEP", reason="protected by editor")
+
+    # Work backwards so a review marker never points to a discarded take.
+    for i in reversed(range(len(segments))):
+        seg = segments[i]
+        if seg["id"] in keep or seg["id"] in cut:
             continue
         if mode == "off" or seg.get("reason") == "speech_activity":
             continue
@@ -255,21 +272,31 @@ def collapse_retakes(segments: List[Dict[str, Any]], similarity_threshold: float
             gap = other["start_s"] - seg["end_s"]
             if gap > window_s:
                 break
-            if other["id"] in cut:
-                continue
             second = normalize(other["text"])
             same = first == second
             speaker = speaker_id(seg.get("speaker"))
+            intent = seg.get("intent") or other.get("intent")
+            demo = same and DEMONSTRATION.search(first)
             if (mode == "safe" and same and len(first.split()) >= 5 and j == i + 1
+                    and not intent and not demo and other["id"] not in cut
                     and speaker != UNKNOWN_SPEAKER and speaker == speaker_id(other.get("speaker"))
                     and 0 <= gap <= 2.0):
                 seg.update(status="RETAKE_CUT", reason=f"verbatim repeat by {speaker} at beat {other['id']}")
-                seg.pop("review", None)
                 break
+            if other["status"] != "KEEP":
+                continue
             ratio = difflib.SequenceMatcher(None, first.casefold(), second.casefold()).ratio()
             if ratio >= similarity_threshold or (len(first) >= 8 and second.startswith(first)):
-                seg["review"] = {"with": other["id"], "similarity": round(ratio, 3),
-                                 "reason": "possible repetition" if same else "wording differs"}
+                why = "same words, check both recordings" if same else "wording differs"
+                if intent:
+                    why = f"preserve {intent}"
+                elif demo:
+                    why = "possible demonstration, listen to both samples"
+                elif same and speaker != speaker_id(other.get("speaker")):
+                    why = "different speakers"
+                elif not same and len(first.split()) >= 3 and second.startswith(first + " "):
+                    why = "possible false start, check the longer delivery"
+                seg["review"] = {"with": other["id"], "similarity": round(ratio, 3), "reason": why}
                 break
 
 
@@ -286,6 +313,11 @@ def retain_pauses(segments, raw_duration, holds):
             continue
         available = segments[i + 1]["start_s"] if i+1 < len(segments) else raw_duration
         default = {"tension": 0.35, "reaction": 0.4}.get(seg["role"], 0.0)
+        if seg.get("intent") in {"comparison", "emphasis"}:
+            default = 0.4
+        if (i + 1 < len(segments) and segments[i + 1].get("intent") == "punchline"
+                and segments[i + 1]["status"] == "KEEP"):
+            default = 0.65
         requested = requests.get(seg["id"], default)
         if not math.isfinite(requested) or requested < 0:
             raise ValueError("Pause duration must be finite and nonnegative.")
@@ -348,7 +380,7 @@ def build_outputs(
             (hook_beats if seg["timeline_in_s"] < 3 else core_beats).append(seg)
             if seg.get("review"):
                 markers.append({"name": "Check repetition", "time_s": seg["timeline_in_s"], "color": "YELLOW",
-                                "comment": f"Kept beat {seg['id']}. Compare with beat {seg['review']['with']}."})
+                                "comment": f"Compare beats {seg['id']} and {seg['review']['with']}. {seg['review']['reason']}."})
         first = group[0]
         why = first["reason"]
         if len(group) > 1:
@@ -372,6 +404,7 @@ def build_outputs(
             "role": first.get("role", "dialogue") if len(group) == 1 else "dialogue",
             "hold_s": max(s.get("hold_s", 0) for s in group if s["end_s"] == end),
             "why": why,
+            "reviews": [{"beat": s["id"], **s["review"]} for s in group if s.get("review")],
         })
         a1_clips.append({**media, "name": f"VO_{clip_name}"})
 
@@ -491,8 +524,8 @@ def main() -> int:
     parser.add_argument("--silence-db", type=float, default=-32.0, help="FFmpeg silencedetect noise floor in dB (default: -32.0)")
     parser.add_argument("--min-silence", type=float, default=0.35, help="Minimum silence duration to cut in seconds (default: 0.35)")
     parser.add_argument("--pad-ms", type=float, default=80.0, help="Breath / J-cut pad in ms around speech (default: 80)")
-    parser.add_argument("--retakes", choices=["safe", "review", "off"], default="safe",
-                        help="Remove only clear repeats, flag only, or skip comparisons")
+    parser.add_argument("--retakes", choices=["safe", "review", "off"], default="review",
+                        help="Flag repeated lines (default), opt into exact-repeat removal (safe), or skip checks (off)")
     parser.add_argument("--keep-beat", type=int, action="append", default=[], help="Protect one source beat ID")
     parser.add_argument("--cut-beat", type=int, action="append", default=[], help="Remove one source beat ID")
     parser.add_argument("--hold-after", action="append", default=[], metavar="ID=SECONDS",
