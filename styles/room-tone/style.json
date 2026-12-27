@@ -1,0 +1,45 @@
+{
+  "id": "room-tone",
+  "name": "Room Tone",
+  "category": "Quiet portraits and observed moments",
+  "aspect_ratios": [
+    "16:9",
+    "9:16"
+  ],
+  "fps": 24,
+  "measured_targets": {
+    "lufs": -14,
+    "true_peak_dbtp": -1.5
+  },
+  "palette": {
+    "background": "#17342E",
+    "primary_text": "#FFF4DB",
+    "accent": "#E9BB77",
+    "lut_preset": "none"
+  },
+  "typography": {
+    "headline_font": "DejaVu Serif",
+    "casing": "Sentence case"
+  },
+  "editorial": {
+    "durations": {
+      "setup": 3.5,
+      "tension": 2.9,
+      "proof": 3.8,
+      "payoff": 4.2,
+      "reaction": 3.2,
+      "detail": 2.8,
+      "action": 2.5,
+      "shot": 3.6
+    },
+    "effects": false,
+    "spacing_s": 3
+  },
+  "pipeline_flags": {
+    "fps": 24,
+    "aspect": "16:9",
+    "target-lufs": -14,
+    "lut-preset": "none",
+    "fx": "auto"
+  }
+}

@@ -25,12 +25,19 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from fractions import Fraction
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 from urllib.parse import quote
+
+if __package__:
+    from .editorial import frame_at as seconds_to_frames
+else:
+    from editorial import frame_at as seconds_to_frames
 
 
 STANDARD_TRACKS = [
@@ -46,8 +53,66 @@ STANDARD_TRACKS = [
 VALID_MARKER_COLORS = {"BLUE", "RED", "GREEN", "YELLOW"}
 
 
-def seconds_to_frames(seconds: float, fps: float) -> int:
-    return int(round(seconds * fps))
+def clip_frames(clip, fps, cursor=0):
+    """Use identical timeline boundaries for OTIO, FCPXML and EDL."""
+    start = float(clip.get("timeline_in_s", cursor / fps))
+    end = start + float(clip.get("duration_s", 1.0))
+    first = seconds_to_frames(start, fps)
+    duration = seconds_to_frames(end, fps) - first
+    if duration < 1:
+        raise ValueError(f"Clip {clip.get('name', '')!r} has no complete frame at {fps:g} fps.")
+    source = max(0, seconds_to_frames(float(clip.get("source_in_s", 0.0)), fps))
+    return first, duration, source
+
+
+def probe_asset(path):
+    """Read local stream information for older plans without source metadata."""
+    if not path.is_file() or not shutil.which("ffprobe"):
+        return {}
+    try:
+        output = subprocess.check_output(
+            ["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-show_entries",
+             "format=duration:stream=codec_type,duration", "-of", "json", str(path.resolve())],
+            stderr=subprocess.DEVNULL, timeout=10,
+        )
+        data = json.loads(output)
+        streams = data.get("streams", [])
+        kinds = {stream["codec_type"] for stream in streams}
+        video = next((stream for stream in streams if stream["codec_type"] == "video"), {})
+        length = video.get("duration") or data.get("format", {}).get("duration") or 0
+        return {"source_duration_s": float(length), "has_audio": "audio" in kinds, "has_video": "video" in kinds}
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError):
+        return {}
+
+
+def source_metadata(tracks, fps):
+    """Record one extent per source, independent of its location in the sequence."""
+    assets = {}
+    for track, _ in STANDARD_TRACKS:
+        cursor = 0
+        for clip in tracks.get(track, []):
+            first, duration, source = clip_frames(clip, fps, cursor)
+            cursor = first + duration
+            path = clip.get("media_path")
+            if not path:
+                continue
+            asset = assets.setdefault(path, {"frames": 0})
+            asset["frames"] = max(asset["frames"], source + duration)
+            if "source_duration_s" in clip:
+                asset["source_duration_s"] = max(asset.get("source_duration_s", 0), float(clip["source_duration_s"]))
+            for field in ("has_audio", "has_video"):
+                if field in clip:
+                    asset[field] = bool(clip[field])
+    for path, asset in assets.items():
+        if "source_duration_s" not in asset or "has_audio" not in asset:
+            for key, value in probe_asset(Path(path)).items():
+                asset.setdefault(key, value)
+        measured = seconds_to_frames(asset.get("source_duration_s", 0), fps)
+        asset["frames"] = max(asset["frames"], measured)
+        ext = Path(path).suffix.lower()
+        asset.setdefault("has_video", ext not in {".mp3", ".wav", ".m4a", ".flac", ".ogg", ".aac", ".aiff"})
+        asset.setdefault("has_audio", ext not in {".png", ".jpg", ".jpeg", ".webp", ".gif"})
+    return assets
 
 
 def frames_to_smpte(frames: int, fps: float, start_hour: int = 1) -> str:
@@ -71,10 +136,13 @@ def frames_to_fcpxml_time(frames: int, fps: float) -> str:
     elif abs(fps - 29.97) < 0.01:
         num = frames * 1001
         den = 30000
+    elif abs(fps - 59.94) < 0.01:
+        num = frames * 1001
+        den = 60000
     else:
-        rate = int(round(fps))
-        num = frames
-        den = rate
+        rate = Fraction(str(fps))
+        num = frames * rate.denominator
+        den = rate.numerator
     frac = Fraction(num, den)
     return f"{frac.numerator}/{frac.denominator}s"
 
@@ -215,21 +283,21 @@ def time_range_obj(start_frames: int, duration_frames: int, fps: float) -> Dict[
     }
 
 
-def build_otio_dict(plan: Dict[str, Any]) -> Dict[str, Any]:
+def build_otio_dict(plan: Dict[str, Any], assets=None) -> Dict[str, Any]:
     fps = float(plan.get("fps", 24.0))
     timeline_name = plan.get("timeline_name", "VideoEditLab_Timeline")
     tracks_in = plan.get("tracks", {})
     markers_in = plan.get("markers", [])
 
+    if assets is None:
+        assets = source_metadata(tracks_in, fps)
     otio_tracks: List[Dict[str, Any]] = []
     for track_name, kind in STANDARD_TRACKS:
         clips = sorted(tracks_in.get(track_name, []), key=lambda c: float(c.get("timeline_in_s", 0.0)))
         children: List[Dict[str, Any]] = []
         cursor_frames = 0
         for clip in clips:
-            tl_in = seconds_to_frames(float(clip.get("timeline_in_s", cursor_frames / fps)), fps)
-            dur = max(1, seconds_to_frames(float(clip.get("duration_s", 1.0)), fps))
-            src_in = max(0, seconds_to_frames(float(clip.get("source_in_s", 0.0)), fps))
+            tl_in, dur, src_in = clip_frames(clip, fps, cursor_frames)
 
             if tl_in > cursor_frames:
                 gap_dur = tl_in - cursor_frames
@@ -253,7 +321,7 @@ def build_otio_dict(plan: Dict[str, Any]) -> Dict[str, Any]:
                         "OTIO_SCHEMA": "ExternalReference.1",
                         "name": Path(media_path).name,
                         "target_url": to_file_uri(media_path) if media_path else "",
-                        "available_range": time_range_obj(0, src_in + dur, fps),
+                        "available_range": time_range_obj(0, assets[media_path]["frames"] if media_path else src_in + dur, fps),
                         "metadata": {"source_path": media_path},
                     }
                 },
@@ -318,7 +386,7 @@ def validate_otio_dict(doc: Dict[str, Any]) -> None:
         raise ValueError(f"Expected {len(STANDARD_TRACKS)} studio tracks, got {len(tracks)}.")
 
 
-def build_fcpxml(plan: Dict[str, Any]) -> str:
+def build_fcpxml(plan: Dict[str, Any], assets=None) -> str:
     fps = float(plan.get("fps", 24.0))
     width = int(plan.get("width", 1920))
     height = int(plan.get("height", 1080))
@@ -326,17 +394,21 @@ def build_fcpxml(plan: Dict[str, Any]) -> str:
     tracks_in = plan.get("tracks", {})
     markers_in = plan.get("markers", [])
 
+    if assets is None:
+        assets = source_metadata(tracks_in, fps)
     media_ids: Dict[str, str] = {}
     asset_counter = 2
     max_end_frames = 1
     for track_name, _ in STANDARD_TRACKS:
+        cursor = 0
         for clip in tracks_in.get(track_name, []):
             mp = clip.get("media_path", "")
             if mp and mp not in media_ids:
                 media_ids[mp] = f"r{asset_counter}"
                 asset_counter += 1
-            end_f = seconds_to_frames(float(clip.get("timeline_in_s", 0.0)) + float(clip.get("duration_s", 0.0)), fps)
-            max_end_frames = max(max_end_frames, end_f)
+            first, duration, _ = clip_frames(clip, fps, cursor)
+            cursor = first + duration
+            max_end_frames = max(max_end_frames, cursor)
 
     root = ET.Element("fcpxml", {"version": "1.10"})
     resources = ET.SubElement(root, "resources")
@@ -359,9 +431,9 @@ def build_fcpxml(plan: Dict[str, Any]) -> str:
                 "id": rid,
                 "name": Path(mp).name,
                 "start": "0s",
-                "duration": frames_to_fcpxml_time(max_end_frames, fps),
-                "hasVideo": "1" if Path(mp).suffix.lower() in (".mp4", ".mov", ".mkv", ".mxf") else "0",
-                "hasAudio": "1",
+                "duration": frames_to_fcpxml_time(assets[mp]["frames"], fps),
+                "hasVideo": "1" if assets[mp]["has_video"] else "0",
+                "hasAudio": "1" if assets[mp]["has_audio"] else "0",
             },
         )
         ET.SubElement(asset_el, "media-rep", {"kind": "original-media", "src": to_file_uri(mp)})
@@ -383,11 +455,13 @@ def build_fcpxml(plan: Dict[str, Any]) -> str:
 
     v1_clips = sorted(tracks_in.get("V1_A_ROLL", []), key=lambda c: float(c.get("timeline_in_s", 0.0)))
     cursor = 0
-    spine_elements: List[Tuple[int, int, ET.Element]] = []
+    spine_elements: List[Tuple[int, int, int, ET.Element]] = []
+    separate_audio = {
+        (item.get("media_path"), *clip_frames(item, fps))
+        for item in tracks_in.get("A1_DIALOGUE", [])
+    }
     for clip in v1_clips:
-        tl_in = seconds_to_frames(float(clip.get("timeline_in_s", cursor / fps)), fps)
-        dur = max(1, seconds_to_frames(float(clip.get("duration_s", 1.0)), fps))
-        src_in = max(0, seconds_to_frames(float(clip.get("source_in_s", 0.0)), fps))
+        tl_in, dur, src_in = clip_frames(clip, fps, cursor)
         if tl_in > cursor:
             gap_el = ET.SubElement(
                 spine,
@@ -399,22 +473,24 @@ def build_fcpxml(plan: Dict[str, Any]) -> str:
                     "duration": frames_to_fcpxml_time(tl_in - cursor, fps),
                 },
             )
-            spine_elements.append((cursor, tl_in, gap_el))
+            spine_elements.append((cursor, tl_in, 0, gap_el))
             cursor = tl_in
 
         rid = media_ids.get(clip.get("media_path", ""), "r1")
+        linked = (clip.get("media_path"), tl_in, dur, src_in) in separate_audio
         clip_el = ET.SubElement(
             spine,
             "asset-clip",
             {
                 "ref": rid,
+                "srcEnable": "video" if linked else "all",
                 "name": clip.get("name", "Clip"),
                 "offset": frames_to_fcpxml_time(tl_in, fps),
                 "start": frames_to_fcpxml_time(src_in, fps),
                 "duration": frames_to_fcpxml_time(dur, fps),
             },
         )
-        spine_elements.append((tl_in, tl_in + dur, clip_el))
+        spine_elements.append((tl_in, tl_in + dur, src_in, clip_el))
         cursor = tl_in + dur
 
     if not spine_elements:
@@ -423,7 +499,7 @@ def build_fcpxml(plan: Dict[str, Any]) -> str:
             "gap",
             {"name": "BaseGap", "offset": "0s", "start": "0s", "duration": frames_to_fcpxml_time(max_end_frames, fps)},
         )
-        spine_elements.append((0, max_end_frames, gap_el))
+        spine_elements.append((0, max_end_frames, 0, gap_el))
 
     lane_map = {
         "V2_B_ROLL": "1",
@@ -433,12 +509,20 @@ def build_fcpxml(plan: Dict[str, Any]) -> str:
         "A5_AMBIENCE": "-3",
         "A7_MUSIC": "-4",
     }
-    anchor_el = spine_elements[0][2]
+    # Connected clips and markers use the local source time of their parent.
+    def anchor_at(frame):
+        for left, right, source, element in spine_elements:
+            if left <= frame < right:
+                return element, source + frame - left
+        left, _, source, element = spine_elements[-1]
+        return element, source + frame - left
+
     for track_name, lane in lane_map.items():
+        lane_cursor = 0
         for clip in tracks_in.get(track_name, []):
-            tl_in = seconds_to_frames(float(clip.get("timeline_in_s", 0.0)), fps)
-            dur = max(1, seconds_to_frames(float(clip.get("duration_s", 1.0)), fps))
-            src_in = max(0, seconds_to_frames(float(clip.get("source_in_s", 0.0)), fps))
+            tl_in, dur, src_in = clip_frames(clip, fps, lane_cursor)
+            lane_cursor = tl_in + dur
+            anchor_el, local_time = anchor_at(tl_in)
             rid = media_ids.get(clip.get("media_path", ""), "r1")
             ET.SubElement(
                 anchor_el,
@@ -446,8 +530,9 @@ def build_fcpxml(plan: Dict[str, Any]) -> str:
                 {
                     "ref": rid,
                     "lane": lane,
+                    "srcEnable": "audio" if track_name.startswith("A") else "video",
                     "name": f"{track_name}:{clip.get('name', 'Clip')}",
-                    "offset": frames_to_fcpxml_time(tl_in, fps),
+                    "offset": frames_to_fcpxml_time(local_time, fps),
                     "start": frames_to_fcpxml_time(src_in, fps),
                     "duration": frames_to_fcpxml_time(dur, fps),
                 },
@@ -455,11 +540,12 @@ def build_fcpxml(plan: Dict[str, Any]) -> str:
 
     for m in markers_in:
         m_frame = seconds_to_frames(float(m.get("time_s", 0.0)), fps)
+        anchor_el, local_time = anchor_at(m_frame)
         ET.SubElement(
             anchor_el,
             "marker",
             {
-                "start": frames_to_fcpxml_time(m_frame, fps),
+                "start": frames_to_fcpxml_time(local_time, fps),
                 "duration": frames_to_fcpxml_time(1, fps),
                 "value": f"[{str(m.get('color', 'BLUE')).upper()}] {m.get('name', 'Marker')}",
                 "note": m.get("comment", ""),
@@ -486,10 +572,10 @@ def build_edl(plan: Dict[str, Any]) -> str:
     ]
 
     v1_clips = sorted(tracks_in.get("V1_A_ROLL", []), key=lambda c: float(c.get("timeline_in_s", 0.0)))
+    cursor = 0
     for idx, clip in enumerate(v1_clips, start=1):
-        src_in = seconds_to_frames(float(clip.get("source_in_s", 0.0)), fps)
-        dur = max(1, seconds_to_frames(float(clip.get("duration_s", 1.0)), fps))
-        rec_in = seconds_to_frames(float(clip.get("timeline_in_s", 0.0)), fps)
+        rec_in, dur, src_in = clip_frames(clip, fps, cursor)
+        cursor = rec_in + dur
         reel = sanitize_reel(clip.get("reel", clip.get("name", f"R{idx:03d}")))
         lines.append(
             f"{idx:03d}  {reel} V     C        "
@@ -543,15 +629,18 @@ def main() -> int:
     base_name = re.sub(r"[^A-Za-z0-9_-]+", "_", plan.get("timeline_name", "timeline"))
     requested = [f.strip().lower() for f in args.formats.split(",") if f.strip()]
 
+    assets = None
+    if {"otio", "fcpxml"}.intersection(requested):
+        assets = source_metadata(plan.get("tracks", {}), float(plan.get("fps", 24)))
     if "otio" in requested:
-        otio_doc = build_otio_dict(plan)
+        otio_doc = build_otio_dict(plan, assets)
         validate_otio_dict(otio_doc)
         otio_path = out_dir / f"{base_name}.otio"
         otio_path.write_text(json.dumps(otio_doc, indent=2), encoding="utf-8")
         print(f"[export_otio] Exported & validated OTIO   : {otio_path} ({len(otio_doc['tracks']['children'])} tracks)")
 
     if "fcpxml" in requested:
-        xml_text = build_fcpxml(plan)
+        xml_text = build_fcpxml(plan, assets)
         xml_path = out_dir / f"{base_name}.fcpxml"
         xml_path.write_text(xml_text, encoding="utf-8")
         print(f"[export_otio] Exported & validated FCPXML : {xml_path}")

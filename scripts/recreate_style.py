@@ -36,13 +36,15 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import analyze_reference as ref_mod  # noqa: E402
+import cut_review
+import editorial
 import kinetic_fx as fx_mod  # noqa: E402
 
 VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi"}
@@ -113,7 +115,6 @@ def analyze_video_color_and_motion(
             "shot_motion_energy": [],
         }
 
-    fps = cap.get(cv2.CAP_PROP_FPS) or 24.0
     boundaries = [0.0] + [t for t in cut_times if 0.05 < t < duration_s - 0.05] + [duration_s]
 
     lumas: List[float] = []
@@ -592,7 +593,7 @@ def build_quantized_shot_grid(
     target_total = sum(ref_shot_durs)
     if max_duration is not None:
         target_total = min(target_total, max_duration)
-    target_total = max(4.0, target_total)
+    target_total = max(1.0 / fps, math.floor(target_total * fps + 1e-6) / fps)
 
     if not beat_times or len(beat_times) < 4:
         # Fallback: preserve reference shot durations directly
@@ -624,22 +625,19 @@ def build_quantized_shot_grid(
     # Ensure end boundary lands cleanly on a beat if one is close
     end_idx = int(np.argmin(np.abs(beats_arr - target_total)))
     end_t = float(beats_arr[end_idx]) if abs(float(beats_arr[end_idx]) - target_total) < 0.75 else target_total
-    end_t = snap_to_frame(max(cuts[-1] + 0.5, end_t), fps)
+    end_t = snap_to_frame(min(target_total, max(cuts[-1] + 0.5, end_t)), fps)
     cuts.append(end_t)
     durs = [round(cuts[i + 1] - cuts[i], 4) for i in range(len(cuts) - 1)]
     return cuts, durs
 
 
 def render_image_to_clip(img_path: Path, out_mp4: Path, duration_s: float, w: int, h: int, fps: float) -> None:
-    """Convert a still image into a gentle subtle push-in video clip."""
-    frames = max(2, int(round(duration_s * fps)))
+    """Keep reference stills steady. Motion requires a reason."""
     cmd = [
         "ffmpeg", "-hide_banner", "-y",
         "-loop", "1", "-i", str(img_path),
         "-vf", (
-            f"scale={int(w*1.12)}:{int(h*1.12)}:force_original_aspect_ratio=increase,"
-            f"crop={int(w*1.12)}:{int(h*1.12)},"
-            f"zoompan=z='1.0+0.06*on/{frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={w}x{h}:fps={fps},"
+            f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps={fps},"
             f"format=yuv420p"
         ),
         "-t", f"{duration_s:.4f}",
@@ -780,7 +778,7 @@ def master_audio_mix(
         "-f", "null", "-",
     ])
     ln = parse_loudnorm_json(p1_err)
-    if ln:
+    if ln and ln.get("input_i") not in ("-inf", None):
         af = (
             f"loudnorm=I={target_lufs:.1f}:TP=-1.8:LRA=9:"
             f"measured_I={ln['input_i']}:measured_TP={ln['input_tp']}:"
@@ -799,6 +797,49 @@ def master_audio_mix(
     return {"measured_pre_norm": ln, "sfx_count": len(sfx_events)}
 
 
+def match_shots(clips, profile, cuts, durations, mode, prefs):
+    """Prefer fresh material near the reference motion level, without inserting effects on a timer."""
+    energies = profile.get("shot_motion_energy", [])
+    mean = profile.get("mean_motion_energy", 0)
+    used = {}
+    last_fx_end = -math.inf
+    selected = []
+    for i, duration in enumerate(durations):
+        target = energies[i] if i < len(energies) else mean
+        candidates = [c for c in clips if c["media_type"] == "image" or c["duration_s"] + 0.0001 >= duration]
+        if not candidates:
+            raise ValueError(f"No source covers {duration:.2f}s at {cuts[i]:.2f}s. Supply a longer shot or a still.")
+        if selected and len(candidates) > 1:
+            candidates = [c for c in candidates if c["path"] != selected[-1]["media_path"]]
+
+        def score(c, target=target):
+            difference = abs(c["mean_motion"] - target) / max(5, c["mean_motion"], target)
+            return (used.get(c["path"], 0), 0.65 * difference - 0.35 * c["quality_score"], c["path"])
+
+        chosen = min(candidates, key=score)
+        count = used.get(chosen["path"], 0)
+        used[chosen["path"]] = count + 1
+        action = target >= max(7, mean) and chosen["mean_motion"] >= 5
+        start = 0.0
+        if chosen["media_type"] == "video":
+            center = chosen["peak_motion_s"] if action else chosen["best_in_s"] + 0.5
+            start = max(0.0, min(chosen["duration_s"] - duration, center - duration/2 + count * duration))
+        shot = {
+            "slot": i+1, "name": f"Shot_{i+1:02d}_{Path(chosen['name']).stem[:22]}",
+            "media_path": chosen["path"], "media_type": chosen["media_type"],
+            "source_in_s": round(start, 4), "available_s": round(chosen["duration_s"] - start, 4),
+            "duration_s": round(duration, 4), "timeline_in_s": round(cuts[i], 4),
+            "quality_score": chosen["quality_score"], "peak_motion_s": chosen["peak_motion_s"],
+            "crop": chosen.get("crop"), "role": "action" if action else "shot",
+            "protected": not action,
+            "selection_reason": (f"Reference motion {target:.1f}, source {chosen['mean_motion']:.1f}. "
+                                 f"Used {count} times before this cut."),
+        }
+        last_fx_end = editorial.direct(shot, mode, prefs, last_fx_end)
+        selected.append(shot)
+    return selected
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Video Edit Lab: 1-Command Reference Style Recreation & Visual Clip Intelligence."
@@ -814,7 +855,14 @@ def main() -> int:
     parser.add_argument("--lut", default="auto", choices=VALID_LUTS, help="Color LUT preset or auto-match reference mood (default: auto)")
     parser.add_argument("--max-duration", type=float, help="Optional maximum output duration in seconds")
     parser.add_argument("--target-lufs", type=float, default=-14.0, help="Target integrated loudness in LUFS (default: -14.0)")
+    editorial.add_options(parser)
     args = parser.parse_args()
+    if not 1 <= args.fps <= 240 or (args.max_duration is not None and not 1 / args.fps <= args.max_duration < math.inf):
+        parser.error("Set a valid frame rate and a duration of at least one frame.")
+    try:
+        prefs = editorial.read_preferences(args.preferences)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
 
     if shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None:
         print("ERROR: ffmpeg and ffprobe must be installed on PATH.", file=sys.stderr)
@@ -846,13 +894,15 @@ def main() -> int:
     # -------------------------------------------------------------------------
     # STAGE 2: Visual Clip Intelligence
     # -------------------------------------------------------------------------
-    print(f"[Stage 2/3] Scoring user clips for sharpness, peak motion, exposure, and color...")
+    print("[Stage 2/3] Scoring user clips for sharpness, peak motion, exposure, and color...")
     media_paths = discover_media(args.clips)
     scored_clips = score_clips(media_paths)
 
-    # Sequence clips by alternating bright/dark or smooth luma continuity while keeping top quality first
+    # The reference supplies a pacing grid. Input media supplies the shots.
     music_path = Path(args.music).expanduser().resolve() if args.music else None
     music_info: Dict[str, Any] = {"bpm": ref_dna["rhythm"].get("bpm") or 120.0, "beat_times_s": [], "beat_strengths": []}
+    if music_path and not music_path.is_file():
+        parser.error(f"Music file not found: {music_path}")
     if music_path and music_path.exists():
         music_info = analyze_music_beats(
             music_path,
@@ -867,10 +917,10 @@ def main() -> int:
         max_duration=args.max_duration,
         fps=fps,
     )
-    total_duration = round(sum(shot_durs), 4)
+    total_duration = round(cuts[-1], 6)
 
     # Determine the strongest drop cut index (fastest transition or strongest beat onset)
-    drop_idx = max(1, len(shot_durs) // 2)
+    drop_idx = len(shot_durs) // 2
     if len(shot_durs) >= 4:
         # Find where shot length drops sharply or mid-section acceleration peaks
         best_drop_score = -1.0
@@ -883,65 +933,8 @@ def main() -> int:
                 best_drop_score = sc
                 drop_idx = i
 
-    # Assign clips to slots cleanly (avoid repeating same clip back-to-back)
-    selected_plan: List[Dict[str, Any]] = []
-    ref_energies = ref_dna["visual_profile"].get("shot_motion_energy") or []
-    high_mot_clips = sorted(scored_clips, key=lambda c: (c["peak_motion"], c["quality_score"]), reverse=True)
-    used_indices: Dict[str, int] = {}
-
-    for slot_idx, dur in enumerate(shot_durs):
-        ref_e = ref_energies[slot_idx] if slot_idx < len(ref_energies) else 10.0
-        want_high_motion = (slot_idx == drop_idx) or (ref_e > ref_dna["visual_profile"].get("mean_motion_energy", 8.0))
-        pool = high_mot_clips if want_high_motion else scored_clips
-
-        chosen = pool[slot_idx % len(pool)]
-        if selected_plan and chosen["path"] == selected_plan[-1]["media_path"] and len(pool) > 1:
-            chosen = pool[(slot_idx + 1) % len(pool)]
-
-        use_n = used_indices.get(chosen["path"], 0)
-        used_indices[chosen["path"]] = use_n + 1
-
-        # Center window on the clip's action peak (offset slightly if clip is reused)
-        if chosen["media_type"] == "video":
-            avail = max(0.5, chosen["duration_s"] - 0.1)
-            need_src = min(avail, dur * 1.9 if (args.fx == "auto" and want_high_motion) else dur)
-            target_center = chosen["peak_motion_s"] + use_n * 1.3
-            src_in = max(0.0, min(avail - need_src, target_center - 0.5 * need_src))
-        else:
-            src_in = 0.0
-
-        # Choose tasteful kinetic FX per slot
-        slot_fx: List[str] = []
-        fx_params: Dict[str, Any] = {}
-        if args.fx == "auto":
-            if slot_idx == drop_idx:
-                slot_fx = ["impact_shake", "flash_hit", "punch_zoom"]
-                fx_params = {"shake_px": 15.0, "flash_intensity": 0.65, "max_zoom": 1.15}
-            elif want_high_motion and chosen["media_type"] == "video" and chosen["duration_s"] >= dur * 1.5 and dur >= 0.75:
-                slot_fx = ["velocity_ramp", "punch_zoom"]
-                fx_params = {"peak_ratio": 0.48, "fast_speed": 2.6, "slow_speed": 0.45, "max_zoom": 1.11}
-            elif slot_idx > 0 and slot_idx < len(shot_durs) - 1 and slot_idx % 2 == 1:
-                slot_fx = ["punch_zoom"]
-                fx_params = {"max_zoom": 1.10}
-            elif slot_idx == len(shot_durs) - 1:
-                slot_fx = ["flash_hit"]
-                fx_params = {"flash_intensity": 0.42}
-
-        selected_plan.append({
-            "slot": slot_idx + 1,
-            "name": f"Shot_{slot_idx + 1:02d}_{Path(chosen['name']).stem[:22]}",
-            "media_path": chosen["path"],
-            "media_type": chosen["media_type"],
-            "source_in_s": round(src_in, 4),
-            "duration_s": round(dur, 4),
-            "timeline_in_s": round(cuts[slot_idx], 4),
-            "quality_score": chosen["quality_score"],
-            "peak_motion_s": chosen["peak_motion_s"],
-            "fx": slot_fx,
-            "fx_params": fx_params,
-            "selection_reason": chosen["reason"],
-            "crop": chosen.get("crop"),
-        })
+    selected_plan = match_shots(scored_clips, ref_dna["visual_profile"], cuts, shot_durs, args.fx, prefs)
+    editorial.write_decisions(out_dir, selected_plan)
 
     clip_intel_report = {
         "total_clips_scanned": len(scored_clips),
@@ -959,6 +952,9 @@ def main() -> int:
     print(f"  Scored {len(scored_clips)} clips -> planned {len(selected_plan)} shots ({total_duration:.2f}s, drop at {cuts[drop_idx]:.2f}s)")
 
     # -------------------------------------------------------------------------
+    if args.plan_only:
+        return 0
+
     # STAGE 3: Render Original Remix + Audio Master + Editable NLE Timeline
     # -------------------------------------------------------------------------
     print("[Stage 3/3] Rendering kinetic segments, grading, audio mastering, and NLE timelines...")
@@ -1004,7 +1000,7 @@ def main() -> int:
                     **seg["fx_params"],
                 )
                 v_inputs.extend(["-i", str(fx_out)])
-                v_filters.append(f"[{idx}:v]setsar=1,fps={fps},format=yuv420p,setpts=PTS-STARTPTS[v{idx}]")
+                v_filters.append(f"[{idx}:v]{editorial.frame_filter(seg['duration_s'], fps)}[v{idx}]")
             else:
                 v_inputs.extend([
                     "-ss", f"{seg_in:.4f}",
@@ -1014,7 +1010,7 @@ def main() -> int:
                 v_filters.append(
                     f"[{idx}:v]{crop_filter_prefix(seg.get('crop'))}"
                     f"scale={width}:{height}:force_original_aspect_ratio=increase,"
-                    f"crop={width}:{height},setsar=1,fps={fps},format=yuv420p,setpts=PTS-STARTPTS[v{idx}]"
+                    f"crop={width}:{height},{editorial.frame_filter(seg['duration_s'], fps)}[v{idx}]"
                 )
 
         concat_str = "".join(f"[v{i}]" for i in range(len(selected_plan)))
@@ -1042,7 +1038,10 @@ def main() -> int:
         sfx_roles = discover_sfx_roles(Path(args.sfx_dir).expanduser().resolve() if args.sfx_dir else None)
         sfx_events: List[Dict[str, Any]] = []
         drop_t = cuts[drop_idx]
-        if sfx_roles["riser"] and drop_t >= 0.9:
+        # Only add foley at a real movement, and leave a quiet reference quiet.
+        accents = [i for i, shot in enumerate(selected_plan) if "velocity_ramp" in shot["fx"]]
+        has_drop = drop_idx in accents
+        if has_drop and sfx_roles["riser"] and drop_t >= 0.9:
             sfx_events.append({
                 "role": "riser",
                 "path": str(sfx_roles["riser"][0]),
@@ -1050,7 +1049,7 @@ def main() -> int:
                 "gain": 0.42,
                 "max_len_s": 1.15,
             })
-        if sfx_roles["impact"]:
+        if has_drop and sfx_roles["impact"]:
             sfx_events.append({
                 "role": "impact",
                 "path": str(sfx_roles["impact"][0]),
@@ -1059,22 +1058,17 @@ def main() -> int:
                 "max_len_s": 1.5,
             })
         if sfx_roles["whoosh"]:
-            w_idx = 0
-            for i in range(1, len(cuts) - 1):
-                if i == drop_idx:
-                    continue
-                if i % 2 == 1:
-                    sfx_events.append({
-                        "role": "whoosh",
-                        "path": str(sfx_roles["whoosh"][w_idx % len(sfx_roles["whoosh"])]),
-                        "time_s": round(max(0.0, cuts[i] - 0.08), 4),
-                        "gain": 0.36,
-                        "max_len_s": 0.75,
-                    })
-                    w_idx += 1
+            for w_idx, i in enumerate(i for i in accents if i != drop_idx and i > 0):
+                sfx_events.append({
+                    "role": "whoosh",
+                    "path": str(sfx_roles["whoosh"][w_idx % len(sfx_roles["whoosh"])]),
+                    "time_s": round(max(0.0, cuts[i] - 0.08), 4),
+                    "gain": 0.36,
+                    "max_len_s": 0.75,
+                })
 
         master_wav = tmp_dir / "master_audio.wav"
-        master_audio_mix(music_path, sfx_events, total_duration, args.target_lufs, master_wav, drop_time_s=drop_t)
+        master_audio_mix(music_path, sfx_events, total_duration, args.target_lufs, master_wav, drop_time_s=drop_t if has_drop else None)
 
         master_mp4 = out_dir / "recreated_master.mp4"
         run_cmd([
@@ -1085,9 +1079,12 @@ def main() -> int:
             "-c:v", "copy",
             "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-ac", "2",
             "-movflags", "+faststart",
-            "-shortest",
             str(master_mp4),
         ], check=True)
+
+        editorial.verify_frames(master_mp4, selected_plan, fps)
+        review = cut_review.inspect_joins(master_mp4, selected_plan, fps, out_dir)
+        print(f"Cut review     : {review['flagged']} of {len(review['joins'])} joins flagged in cut_review.json")
 
         # Export editable NLE timelines (.otio, .fcpxml, .edl)
         timeline_plan = {
@@ -1100,6 +1097,7 @@ def main() -> int:
                     {
                         "name": s["name"],
                         "media_path": s["media_path"],
+                        "source_duration_s": round(s["source_in_s"] + s["available_s"], 4),
                         "source_in_s": s["source_in_s"],
                         "duration_s": s["duration_s"],
                         "timeline_in_s": s["timeline_in_s"],
@@ -1134,7 +1132,8 @@ def main() -> int:
             },
             "markers": [
                 {"name": "Start", "time_s": 0.0, "color": "GREEN", "comment": "Opening frame"},
-                {"name": "Drop_Impact", "time_s": round(drop_t, 4), "color": "RED", "comment": "Primary drop cut + impact FX"},
+                *[{"name": s["name"], "time_s": s["timeline_in_s"], "color": "BLUE",
+                   "comment": s["selection_reason"] + " " + s["effect_reason"]} for s in selected_plan],
             ],
         }
         plan_json = out_dir / "timeline_plan.json"

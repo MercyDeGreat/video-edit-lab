@@ -1,54 +1,24 @@
 ---
 name: long-form-youtube-retention-architecture
-description: Use when structuring and pacing 8–30 minute YouTube videos with open loops, escalation ladders, mid-video re-hooks, visual chapter resets, and cliff-free endings.
+description: Organize a longer YouTube tutorial, test, essay or interview into chapters that build toward a useful conclusion. Review slow sections without forcing cuts on a timer.
 ---
 
-## When to use
-Use this skill when editing long-form YouTube videos (6–30+ minutes), challenges, tutorials, deep-dive essays, vlogs, or interviews, where sustaining 55–70%+ average percentage viewed across the entire timeline is the main goal.
+# Structuring a longer video
 
-## Technique Families
-- **F-REHOOK-MEME**, Mid-video pattern interrupts and re-hooks that reset attention at natural drop-off valleys.
-- **F-BARLINE-CHAPTERS**, Crisp audiovisual chapter boundaries that give the viewer a sense of forward progress.
-- **F-ACCEL-RAMP-PACING**, Progressive tightening of shot lengths as stakes escalate toward the climax.
-- **F-PROGRESS-COUNTER**, Persistent on-screen progress trackers (Step 2 of 5, Day 3) anchoring viewer orientation.
+Write down the question a viewer brings from the title. Find where the footage answers it, where the answer changes and what evidence the viewer must see to trust it. Use that map to choose an opening.
 
-## Key Techniques
-- **The 0–30s Promise & Proof Lock:**
-  - Seconds `0–5`: Confirm the title/thumbnail promise immediately (zero 15-second channel intros or 'Hey guys welcome back!').
-  - Seconds `5–25`: Establish the **Primary Open Loop** (the big unanswered question or high-stakes goal) plus a 2-second flash-forward glimpse of the climax without spoiling the outcome.
-- **Open-Loop Stacking & 45–90s Mini-Payoffs:**
-  - Never leave a viewer waiting 10 minutes for the first payoff. Structure the timeline as overlapping waves: **open Loop B right before closing Loop A** so there is never a zero-curiosity moment where the viewer feels done and clicks away.
-  - Deliver a tangible mini-payoff (a reveal, a surprising stat, a completed step, a funny beat, or a visual transformation) every **45–90 seconds**.
-- **Escalation & Pacing Waves:**
-  - Vary average shot length (ASL) deliberately by act:
-    - *Intro / Hook (0:00–0:45):* Tight `1.8–3.0s` ASL, high visual variety.
-    - *Act 1 Setup:* Comfortable `3.5–5.5s` ASL so viewers absorb context.
-    - *Act 2 Escalation:* Tighten to `2.5–4.0s` ASL with fresh B-roll/graphics every `8–12s`.
-    - *Climax:* Accelerate to `1.5–2.8s` ASL with rising music energy and tight cross-cutting.
-- **Mid-Video Re-Hooks (Every 2–3 Minutes):**
-  - Place a deliberate **visual + audio reset** every 120–180s: full music track swap, new camera angle/location, graphic chapter card (`0.8–1.4s`, never sluggish `4s` bumpers), or a curiosity pivot ('That worked, until this broke everything.').
-- **The 'Kill Your Darlings' Assembly Pass:**
-  - After rough assembly, run a ruthless **Flatline Pass**: cut any tangent, throat-clearing, redundant explanation, or slow walk-and-talk that doesn't advance the central stakes or emotion. Aim to trim `15–25%` of the first assembly.
-- **Cliff-Free Ending (Kill the Outro Drop):**
-  - Never say 'So to wrap up...', 'In conclusion...', or 'Thanks for watching, don't forget to subscribe!', those phrases trigger an instant 30–50% retention cliff.
-  - Deliver the final payoff inside the **last 10–15 seconds**, then bridge straight into a single motivated next-video curiosity hook over the final 8 seconds while the end-screen card appears.
+## Choose a structure
 
-## Retention Rules
-- Every 30-second block must either **raise stakes, reveal new information, or pay off an open loop**.
-- Keep chapter cards fast (`0.8–1.5s`) with a crisp sound hit, long animated bumpers cause immediate scrub-forward drops.
-- Never show the same static talking-head framing untouched for more than `8–12 seconds` without a cutaway, graphic, B-roll, or framing shift.
+- **Test or review.** Establish the conditions, show comparable samples, explain the surprising result and state who each option suits. Keep any limitation that would change the recommendation.
+- **Tutorial.** Show the target outcome, reproduce the problem, demonstrate the fix and verify it. Let the viewer see the exact control and read the result before moving on.
+- **Interview or essay.** Keep the context of a quote and the question it answers. Cut to evidence when a claim needs support. Stay on a face when the hesitation is part of the answer.
 
-## Common Mistakes to Avoid
-- Spending the first 60 seconds on backstory, sponsor reads, or channel housekeeping before validating the thumbnail click.
-- Closing all open loops at minute 7 of a 12-minute video, turning the final 5 minutes into a slow slope of exits.
-- Editing a 15-minute video at frantic 0.8-second TikTok pacing from start to finish, exhausting the viewer by minute 3.
-- Using a 20-second musical end screen after verbally saying goodbye.
+For example, in a microphone comparison, labels A and B let viewers judge the same phrase before learning the price. If wind reversed the indoor result, give the outdoor recording its own chapter. Keep the microphone positions and wind conditions visible. Leave music out of both listening tests.
 
-## Output Format
-1. **Retention Architecture Map:** `Timecode Range | Act/Chapter | Open Loop Opened/Closed | Target ASL (s) | Mini-Payoff | Re-Hook / Music Shift`.
-2. **Editor Assembly & Pacing Recipe:** Rough-cut trim targets, chapter-card timing, B-roll/graphic cadence rules, and cliff-free ending bridge script.
-3. **Pre-Flight Checklist:**
-   - [ ] Title/thumbnail promise confirmed visually and verbally within 5 seconds.
-   - [ ] Overlapping open loops ensure zero all-resolved dead zones before the climax.
-   - [ ] Distinct audio/visual re-hook placed every 2–3 minutes.
-   - [ ] Zero verbal sign-off phrases ('in conclusion', 'thanks for watching') before the final payoff.
+## Review the assembly
+
+Watch each chapter and ask what the viewer learns or feels by the end. Remove an explanation that repeats an earlier point without adding evidence. Keep a longer shot when shortening it would hide a step or change the tone. Try a new angle or sound at a genuine change of subject. The strongest ending may be the verdict itself.
+
+If audience data is available, match a drop or replay peak to the actual scene. Check whether the cause might be confusion, a long wait, or a useful step worth replaying. Treat each explanation as a hypothesis until it has been tested.
+
+Deliver a chapter list with source ranges, the viewer's question, supporting shot, transition and any unresolved concern. Check the opening promise against the final cut and play the joins across chapters.

@@ -89,6 +89,22 @@ def check_module(label: str, modules: List[str], required: bool, hint: str) -> D
     }
 
 
+def check_framing() -> Dict[str, Any]:
+    try:
+        if __package__:
+            from .cut_review import _face_detector
+        else:
+            from cut_review import _face_detector
+        available = _face_detector() is not None
+    except (ImportError, OSError, AttributeError):
+        available = False
+    return {
+        "name": "frontal face detection", "kind": "optional", "ok": available,
+        "detail": "Local classifier loaded" if available else "Face-aware crops will fall back to fit.",
+        "hint": "" if available else 'pip install "opencv-python-headless>=4.8,<5"',
+    }
+
+
 def run_checks() -> List[Dict[str, Any]]:
     pip_all = "pip install -r scripts/requirements.txt"
     return [
@@ -96,7 +112,8 @@ def run_checks() -> List[Dict[str, Any]]:
         check_binary("ffmpeg", True, "Install ffmpeg: macOS 'brew install ffmpeg', Ubuntu 'sudo apt install ffmpeg', Windows 'winget install ffmpeg'"),
         check_binary("ffprobe", True, "ffprobe ships with ffmpeg: install ffmpeg (macOS 'brew install ffmpeg', Ubuntu 'sudo apt install ffmpeg')"),
         check_module("numpy", ["numpy"], True, f"pip install numpy  (or: {pip_all})"),
-        check_module("opencv (cv2)", ["cv2"], True, "pip install opencv-python-headless"),
+        check_module("opencv (cv2)", ["cv2"], True, pip_all),
+        check_framing(),
         check_module("scipy", ["scipy"], True, f"pip install scipy  (or: {pip_all})"),
         check_module("Pillow (PIL)", ["PIL"], True, f"pip install Pillow  (or: {pip_all})"),
         check_module("librosa", ["librosa"], False, "pip install librosa  (beat and onset detection in analyze_reference.py)"),

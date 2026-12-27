@@ -133,6 +133,8 @@ install_to_target() {
   # Clean only Video Edit Lab managed entries inside dest (never touch unrelated parent/sibling files)
   rm -rf "${dest}/SKILL.md" "${dest}/skills" "${dest}/styles" "${dest}/scripts"
 
+  # Install the entry point in the named skill directory. Keep repo discovery nested.
+  cp "${SCRIPT_DIR}/skills/video-edit-lab/SKILL.md" "${dest}/SKILL.md"
   cp -R "${SCRIPT_DIR}/skills" "${dest}/skills"
   cp -R "${SCRIPT_DIR}/styles" "${dest}/styles"
   cp -R "${SCRIPT_DIR}/scripts" "${dest}/scripts"
