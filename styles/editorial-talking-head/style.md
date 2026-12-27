@@ -3,7 +3,7 @@
 **Category:** YouTube Explainer & Tech Review
 **Aspect Ratios:** 16:9, 9:16 | **Frame Rate:** 24 fps CFR
 
-MKBHD and Cleo Abram inspired studio talking-head edit with crisp ~100 ms J-cuts, eye-line-locked 108% punch-ins, purposeful B-roll inserts, and restrained lower-thirds.
+A spoken explanation with room for the speaker to think. Show the evidence when the viewer needs to inspect it. The targets below are starting points for an editor. The CLI uses the render settings in `pipeline_flags`.
 
 ---
 
@@ -17,7 +17,7 @@ MKBHD and Cleo Abram inspired studio talking-head edit with crisp ~100 ms J-cuts
 | **Integrated Loudness** | -14.0 LUFS |
 | **True Peak Ceiling** | <= -1.5 dBTP |
 | **Loudness Range (LRA)** | 6.0 to 8.5 LU |
-| **Beat / Rhythm Alignment** | Speech-cadence led (picture leads voice by ~100 ms J-cut) |
+| **Beat / Rhythm Alignment** | Follow speech. A J-cut brings incoming sound in before the picture. |
 | **LUT Preset** | `log_to_rec709_clean` |
 
 ### Color Palette
@@ -32,9 +32,9 @@ MKBHD and Cleo Abram inspired studio talking-head edit with crisp ~100 ms J-cuts
 
 ## 2. How It Is Achieved (Production Recipe)
 
-1. Run rough_cut_paper_edit.py on raw A-roll to strip retakes, stumbles, and dead air above 250 ms while preserving natural conversational pacing.
-2. Apply ~100 ms J-cuts (2 to 3 frames at 24 fps) across A-roll and B-roll transitions so the audio carries the viewer smoothly through every cut.
-3. Mask necessary A-roll jump cuts with eye-line-locked 108 to 114% punch-ins or semantically matched B-roll proving the exact claim being spoken.
+1. Build a paper edit from the source and transcript with `rough_cut_paper_edit.py`. Review similar lines, speaker changes and pauses before cutting.
+2. Try a short J-cut in the timeline when the next voice belongs under a reaction. Keep a straight cut when the thought and image change together.
+3. Use the actual demonstration to cover a difficult join. Let a clear shot hold for a full sentence.
 4. Use clean ProRes 4444 alpha editorial lower-thirds (render_motion_alpha.py) only for chapter resets, key stats, or source citations.
 5. Restore and level dialogue first (de-reverb, 80 Hz HPF, warm presence), tuck underscore -18 to -22 dB underneath, and master to -14.0 LUFS.
 
@@ -65,12 +65,12 @@ MKBHD and Cleo Abram inspired studio talking-head edit with crisp ~100 ms J-cuts
 - **Arrival Easing:** `cubic-bezier(0.22, 1, 0.36, 1) restrained editorial ease-out`
 - **Exit Easing:** `cubic-bezier(0.64, 0, 0.78, 0) crisp slide/mask tuck`
 - **Element Overlap:** 30% between lower-third rule line and text reveal
-- **Landed State:** Dead still; zero bouncy pop-in stickers or emoji spam
+- **Landed State:** Hold titles still once they land.
 - **Motion Blur:** 4 to 8 px on lower-third wipe only
 - **Signature Transitions:**
   - ~100 ms J-cut (incoming audio leads picture by 2 to 3 frames at 24 fps)
   - Eye-line-locked 108 to 114% punch-in on emphasis points
-  - Purposeful B-roll cutaway every 6 to 10 seconds to prove what is spoken
+  - Cut to evidence when the viewer needs to see the claim tested
 
 ---
 
@@ -80,7 +80,7 @@ MKBHD and Cleo Abram inspired studio talking-head edit with crisp ~100 ms J-cuts
 - **Music Bed Under VO:** -18 to -22 dB under active speech, rising to -10 dB on chapter resets
 - **SFX Headroom Over Bed:** +2 to +3 dB subtle tactile accents (never louder than speech)
 - **Pre-Drop Silence Notch:** 0 ms
-- **Transient Alignment:** Speech-cadence locked; strip dead air > 250 ms while keeping natural 120 ms breath pauses
+- **Transient Alignment:** Listen through the pause. Keep reactions and time to read the result.
 - **Real Foley Families:** soft paper/card slides, subtle UI ticks, muted low whooshes for chapter transitions
 
 ---
@@ -95,11 +95,11 @@ MKBHD and Cleo Abram inspired studio talking-head edit with crisp ~100 ms J-cuts
 
 ---
 
-## 7. Anti-Slop Checklist
+## 7. Review
 
-- [ ] Never cut so aggressively that natural human breath disappears; keep 100 to 150 ms micro-pauses for rhythm.
-- [ ] Do not spam sound effects or pop-up graphics on every sentence; every overlay must clarify a real number, name, or concept.
-- [ ] Lock the speaker's eye-line to identical Y coordinates when punching in 108% so jump cuts feel invisible.
+- [ ] Listen for clipped words, missing breaths and changes in certainty after trimming.
+- [ ] Use a label to clarify a name, number or action. Leave the evidence visible.
+- [ ] If a closer crop helps, check that the eye line stays stable and detail survives.
 - [ ] Check final mix with mix_listen_qa.py so the underscore never masks consonants.
 
 ---
@@ -107,15 +107,15 @@ MKBHD and Cleo Abram inspired studio talking-head edit with crisp ~100 ms J-cuts
 ## 8. 1-Line Invocation
 
 **With your AI assistant (Claude Code, Cursor, Codex, Grok Bot):**
-> "Edit ./raw_talking_head.mp4 using the editorial-talking-head style card: trim dead air and retakes, apply 100 ms J-cuts, add eye-line-locked 108% punch-ins, clean lower-thirds, and export a DaVinci Resolve .otio timeline."
+> "Edit my review using editorial-talking-head. Keep both prices and the reaction before the verdict. Show me the timecodes for proposed cuts and export an OTIO timeline."
 
 **From the terminal:**
 ```bash
-python3 scripts/run_pipeline.py --clips ./a_roll_and_b_roll --aspect 16:9 --fps 24 --lut-preset log_to_rec709_clean --target-lufs -14.0 --title "THE REAL REASON" --subtitle "CHAPTER 01" --out-dir ./out_talking_head
+python3 scripts/run_pipeline.py --clips ./raw_talking_head.mp4 --style editorial-talking-head --out-dir ./out_talking_head --plan-only
 ```
 
 ---
 
 ## Refinement Log
 
-- *2026-12-26:* Initial verified preset created from studio craft measurements. Add dated general rules here whenever user review feedback refines this look.
+- *2026-12-26:* Initial preset. Keep individual project notes separate.

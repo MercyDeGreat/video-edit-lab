@@ -28,6 +28,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 
+if __package__:
+    from . import editorial
+else:
+    import editorial
+
 VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".m4v", ".webm", ".avi"}
 DEFAULT_LIBRARY_DB = Path.home() / ".video-edit-lab" / "library.json"
 VALID_LUTS = ("none", "dark_minimal_ui", "kodak2383_warm", "log_to_rec709_clean", "vox_editorial")
@@ -63,8 +68,10 @@ def probe_media(path: Path) -> Dict[str, Any]:
     fmt = data.get("format", {})
     streams = data.get("streams", [])
     v_stream = next((s for s in streams if s.get("codec_type") == "video"), None)
+    if not v_stream:
+        raise ValueError(f"No video stream in {path.name}.")
     a_stream = next((s for s in streams if s.get("codec_type") == "audio"), None)
-    dur = float(fmt.get("duration") or (v_stream.get("duration") if v_stream else 0.0) or 0.0)
+    dur = float(v_stream.get("duration") or fmt.get("duration") or 0.0)
     return {
         "path": str(path.resolve()),
         "name": path.name,
@@ -124,8 +131,9 @@ def build_editorial_lower_third_html(
     duration_s: float,
     width: int,
     height: int,
+    style: Optional[str] = None,
 ) -> str:
-    """Clean studio editorial dark-glass lower third with zero AI neon slop."""
+    """Build the title using the selected card's typographic treatment."""
     dur_ms = int(round(duration_s * 1000))
     safe_title = html.escape(title.strip())
     safe_sub = html.escape(subtitle.strip())
@@ -137,6 +145,22 @@ def build_editorial_lower_third_html(
     sub_size = 15 if is_vertical else 16
     sub_block = f'<div class="subhead" id="subhead">{safe_sub}</div>' if safe_sub else ""
 
+    variant = ""
+    if style == "field-test":
+        variant = """
+        .lower-third {background:#fff8e9;color:#172a37;border:0;border-radius:0;box-shadow:none;
+            border-bottom:5px solid #172a37;padding:16px 30px 17px 0;}
+        .accent-bar {width:12px;background:#eb522e;border-radius:0;}
+        .headline {color:#172a37;font-family:Arial,sans-serif;letter-spacing:-.035em;}
+        .subhead {color:#853319;font-family:monospace;letter-spacing:.06em;}
+        """
+    elif style == "room-tone":
+        variant = """
+        .lower-third {background:#17342e;border:0;border-radius:0;box-shadow:none;padding:18px 34px;}
+        .accent-bar {display:none;}
+        .headline {color:#fff4db;font-family:Georgia,'DejaVu Serif',serif;font-style:italic;font-weight:400;}
+        .subhead {text-transform:none;letter-spacing:.03em;color:#e9bb77;}
+        """
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -211,6 +235,7 @@ def build_editorial_lower_third_html(
     opacity: 0;
     transform: translateY(10px);
   }}
+  {variant}
 </style>
 </head>
 <body>
@@ -382,7 +407,7 @@ def render_master(
                 )
                 v_inputs.extend(["-i", str(fx_out)])
                 v_filters.append(
-                    f"[{idx}:v]setsar=1,fps={fps},format=yuv420p,setpts=PTS-STARTPTS[v{idx}]"
+                    f"[{idx}:v]{editorial.frame_filter(seg['duration_s'], fps)}[v{idx}]"
                 )
             else:
                 v_inputs.extend([
@@ -393,7 +418,7 @@ def render_master(
                 v_filters.append(
                     f"[{idx}:v]"
                     f"scale={width}:{height}:force_original_aspect_ratio=increase,"
-                    f"crop={width}:{height},setsar=1,fps={fps},format=yuv420p,setpts=PTS-STARTPTS[v{idx}]"
+                    f"crop={width}:{height},{editorial.frame_filter(seg['duration_s'], fps)}[v{idx}]"
                 )
 
         concat_inputs = "".join(f"[v{i}]" for i in range(len(segments)))
@@ -431,6 +456,7 @@ def render_master(
         raw_mix = tmp_dir / "raw_mix.wav"
         any_clip_audio = any(seg.get("has_audio", False) for seg in segments)
         fade_out_start = max(0.0, total_duration - 0.85)
+        clip_fade = f"afade=t=in:st=0:d=0.005,afade=t=out:st={max(0, total_duration-0.01):.4f}:d=0.01"
 
         if any_clip_audio and music_path and music_path.exists():
             a_inputs: List[str] = []
@@ -444,7 +470,7 @@ def render_master(
                     ])
                     a_filters.append(
                         f"[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
-                        f"atrim=0:{seg['duration_s']:.4f},asetpts=PTS-STARTPTS[a{idx}]"
+                        f"apad,atrim=0:{seg['duration_s']:.6f},asetpts=PTS-STARTPTS[a{idx}]"
                     )
                 else:
                     a_inputs.extend(["-f", "lavfi", "-t", f"{seg['duration_s']:.4f}", "-i", "anullsrc=r=48000:cl=stereo"])
@@ -465,7 +491,7 @@ def render_master(
             )
             a_filters.append(
                 f"[clip_main][mus_duck]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,"
-                f"afade=t=in:st=0:d=0.10,afade=t=out:st={fade_out_start:.3f}:d=0.75[aout]"
+                f"{clip_fade}[aout]"
             )
             run_cmd([
                 "ffmpeg", "-hide_banner", "-y",
@@ -503,7 +529,7 @@ def render_master(
                     ])
                     a_filters.append(
                         f"[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
-                        f"atrim=0:{seg['duration_s']:.4f},asetpts=PTS-STARTPTS[a{idx}]"
+                        f"apad,atrim=0:{seg['duration_s']:.6f},asetpts=PTS-STARTPTS[a{idx}]"
                     )
                 else:
                     a_inputs.extend(["-f", "lavfi", "-t", f"{seg['duration_s']:.4f}", "-i", "anullsrc=r=48000:cl=stereo"])
@@ -511,7 +537,7 @@ def render_master(
             a_concat = "".join(f"[a{i}]" for i in range(len(segments)))
             a_filters.append(
                 f"{a_concat}concat=n={len(segments)}:v=0:a=1,"
-                f"afade=t=in:st=0:d=0.10,afade=t=out:st={fade_out_start:.3f}:d=0.75[aout]"
+                f"{clip_fade}[aout]"
             )
             run_cmd([
                 "ffmpeg", "-hide_banner", "-y",
@@ -667,7 +693,22 @@ def main() -> int:
     parser.add_argument("--target-lufs", type=float, default=-14.0, help="Target integrated loudness in LUFS (default: -14.0)")
     parser.add_argument("--fx", default="none", help="Optional kinetic FX via kinetic_fx.py: none, auto, or comma-separated (velocity_ramp,punch_zoom,impact_shake,flash_hit,directional_blur)")
     parser.add_argument("--no-whisper", action="store_true", help="Pass --no-whisper to mix_listen_qa.py")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--story", type=Path, help="Ordered shots with roles, reasons and optional source ranges")
+    source.add_argument("--cutlist", type=Path, help="Render the V1 order and source ranges of a rough cut")
+    parser.add_argument("--style", help="Style card ID. Explicit CLI flags take precedence.")
+    editorial.add_options(parser)
+    preliminary, _ = parser.parse_known_args()
+    try:
+        card = editorial.load_card(preliminary.style)
+    except ValueError as exc:
+        parser.error(str(exc))
+    defaults = {k.replace("-", "_"): v for k, v in card.get("pipeline_flags", {}).items()
+                if k in {"fps", "lut-preset", "target-lufs", "aspect", "fx"}}
+    parser.set_defaults(**defaults)
     args = parser.parse_args()
+    if not 1 <= args.fps <= 240 or (args.max_duration is not None and not 0 < args.max_duration < float("inf")):
+        parser.error("Choose a positive duration and frame rate between 1 and 240.")
 
     if shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None:
         print("ERROR: ffmpeg and ffprobe must be installed on PATH.", file=sys.stderr)
@@ -732,6 +773,19 @@ def main() -> int:
     stages.append({"stage": 1, "name": "Ingest & Reference Analysis", "status": "PASS", "summary": s1_summary})
     print(f"  [PASS] {s1_summary}")
 
+    # Decide before touching the persistent sound library. Preview and render use the same plan.
+    try:
+        segments, total_duration = editorial.plan_shots(
+            probed_clips, args, card, compute_target_shot_len(target_asl, target_bpm, fps))
+    except (ValueError, KeyError, OSError, TypeError) as exc:
+        parser.error(str(exc))
+    editorial.write_decisions(out_dir, segments, args.style)
+    artifacts["edit_decisions"] = str(out_dir / "edit_decisions.md")
+    artifacts["edit_json"] = str(out_dir / "edit_decisions.json")
+    print(f"  Review {len(segments)} shots in {artifacts['edit_decisions']}")
+    if args.plan_only:
+        return 0
+
     # -------------------------------------------------------------------------
     # STAGE 2: Asset Library & Anti-Reuse Music Selection
     # -------------------------------------------------------------------------
@@ -793,108 +847,26 @@ def main() -> int:
         ], check=True)
         artifacts["lut_cube"] = str(lut_path)
 
-    shot_len = compute_target_shot_len(target_asl, target_bpm, fps)
-    segments: List[Dict[str, Any]] = []
-    v1_clips: List[Dict[str, Any]] = []
-    a1_clips: List[Dict[str, Any]] = []
-    markers: List[Dict[str, Any]] = [
-        {"name": "Hook_Start", "time_s": 0.0, "color": "GREEN", "comment": "Opening hook frame"},
+    fields = ("name", "media_path", "source_in_s", "duration_s", "timeline_in_s")
+    v1_clips = [{k: s[k] for k in fields} for s in segments]
+    a1_clips = [dict(s, name="Audio_" + s["name"]) for s, shot in zip(v1_clips, segments) if shot["has_audio"]]
+    markers = [
+        {"name": f"{i:02d}_{s['role']}", "time_s": s["timeline_in_s"],
+         "color": "GREEN" if s["role"] in {"payoff", "proof"} else "BLUE",
+         "comment": s["selection_reason"] + " " + s["effect_reason"]}
+        for i, s in enumerate(segments, 1)
     ]
-
-    cursor_s = 0.0
-    max_dur = float(args.max_duration) if args.max_duration else None
-    clip_offsets = {c["path"]: 0.0 for c in probed_clips}
-    clip_idx = 0
-    max_loops = max(len(probed_clips), 24)
-
-    while clip_idx < max_loops:
-        c = probed_clips[clip_idx % len(probed_clips)]
-        avail = max(0.0, c["duration_s"] - 0.08)
-        if avail < 0.8:
-            clip_idx += 1
-            if clip_idx >= len(probed_clips) and not segments:
-                raise RuntimeError("All input clips are shorter than 0.8s.")
-            continue
-
-        seg_dur = min(shot_len, avail)
-        if max_dur is not None:
-            remaining = max_dur - cursor_s
-            if remaining < 1.0:
-                break
-            seg_dur = min(seg_dur, remaining)
-        seg_dur = snap_to_frame(seg_dur, fps)
-
-        src_in = clip_offsets[c["path"]]
-        if src_in + seg_dur > avail:
-            src_in = 0.0
-        clip_offsets[c["path"]] = round(src_in + seg_dur, 4)
-
-        seg_name = f"Shot_{len(segments) + 1:02d}_{Path(c['name']).stem[:24]}"
-        shot_fx: List[str] = []
-        fx_mode = (args.fx or "none").strip().lower()
-        if fx_mode == "auto":
-            s_idx = len(segments)
-            if s_idx == 1:
-                shot_fx = ["punch_zoom"]
-            elif s_idx == 2:
-                shot_fx = ["velocity_ramp", "punch_zoom"]
-            elif s_idx == 3:
-                shot_fx = ["impact_shake", "flash_hit"]
-            elif s_idx > 3 and s_idx % 3 == 0:
-                shot_fx = ["velocity_ramp"]
-            elif s_idx > 3 and s_idx % 2 == 1:
-                shot_fx = ["punch_zoom"]
-        elif fx_mode not in ("", "none"):
-            shot_fx = [x.strip() for x in fx_mode.split(",") if x.strip()]
-
-        seg_item = {
-            "name": seg_name,
-            "media_path": c["path"],
-            "source_in_s": round(src_in, 4),
-            "duration_s": round(seg_dur, 4),
-            "timeline_in_s": round(cursor_s, 4),
-            "has_audio": c["has_audio"],
-            "fx": shot_fx,
-        }
-        segments.append(seg_item)
-        v1_clips.append({k: v for k, v in seg_item.items() if k not in ("has_audio", "fx", "fx_params")})
-        if c["has_audio"]:
-            a1_clips.append({
-                "name": f"Audio_{len(segments):02d}_{Path(c['name']).stem[:20]}",
-                "media_path": c["path"],
-                "source_in_s": round(src_in, 4),
-                "duration_s": round(seg_dur, 4),
-                "timeline_in_s": round(cursor_s, 4),
-            })
-
-        cursor_s = round(cursor_s + seg_dur, 4)
-        clip_idx += 1
-        if max_dur is not None and cursor_s >= max_dur - 0.05:
-            break
-        if max_dur is None and clip_idx >= len(probed_clips):
-            break
-
-        markers.append({
-            "name": f"Beat_Cut_{len(segments):02d}",
-            "time_s": round(cursor_s, 4),
-            "color": "BLUE",
-            "comment": f"Quantized cut ({target_bpm:.1f} BPM grid)",
-        })
-
-    total_duration = round(cursor_s, 4)
-    markers.append({
-        "name": "End_Boundary",
-        "time_s": round(max(0.0, total_duration - 0.5), 4),
-        "color": "GREEN",
-        "comment": "Closing beat / loop tail",
-    })
 
     lower_third_path: Optional[Path] = None
     lower_third_start_s = 0.8
-    lower_third_dur_s = round(min(3.2, max(1.8, total_duration - 1.2)), 2)
+    lower_third_dur_s = 0.0
 
     v3_clips: List[Dict[str, Any]] = []
     if args.title:
+        if total_duration < 1.25:
+            parser.error("Allow at least 1.25 seconds to show a title.")
+        lower_third_start_s = round(min(0.8, max(0.0, total_duration - 1.8)) * fps) / fps
+        lower_third_dur_s = round(min(3.2, total_duration - lower_third_start_s) * fps) / fps
         lower_third_path = out_dir / "04_lower_third_alpha.mov"
         v3_clips.append({
             "name": "Editorial_Lower_Third_Alpha",
@@ -972,6 +944,7 @@ def main() -> int:
             duration_s=lower_third_dur_s,
             width=width,
             height=height,
+            style=args.style,
         )
         html_path.write_text(html_content, encoding="utf-8")
         run_cmd([
@@ -980,8 +953,8 @@ def main() -> int:
             "--out", str(lower_third_path),
             "--width", str(width),
             "--height", str(height),
-            "--fps", str(int(round(fps))),
-            "--duration", f"{lower_third_dur_s:.2f}",
+            "--fps", str(fps),
+            "--duration", f"{lower_third_dur_s:.6f}",
             "--transparent",
         ], check=True)
         artifacts["lower_third_html"] = str(html_path)
@@ -1012,6 +985,7 @@ def main() -> int:
         target_lufs=float(args.target_lufs),
         out_master=master_path,
     )
+    editorial.verify_frames(master_path, segments, fps)
     artifacts["master_mp4"] = str(master_path)
     s5_summary = f"Rendered {master_path.name} ({total_duration:.2f}s, mix={render_info['mix_mode']}, 2-pass loudnorm)"
     stages.append({"stage": 5, "name": "Master Render & Mastering", "status": "PASS", "summary": s5_summary})
@@ -1075,7 +1049,7 @@ def main() -> int:
 
     audit_verdict = audit_data.get("overall", "FAIL")
     mix_verdict = mix_data.get("verdict", "FAIL")
-    qa_status = "PASS"
+    qa_status = "WARN" if "WARN" in (audit_verdict, mix_verdict) else "PASS"
     if audit_rc != 0 or audit_verdict == "FAIL" or mix_rc != 0 or mix_verdict == "FAIL":
         qa_status = "FAIL"
         hard_fail = True
@@ -1092,7 +1066,7 @@ def main() -> int:
     meta_out = audit_data.get("metadata", {})
     loud_out = mix_data.get("loudness", {})
     spec_out = mix_data.get("spectrum", {})
-    overall_status = "FAIL" if hard_fail else "PASS"
+    overall_status = qa_status
 
     report: Dict[str, Any] = {
         "tool": "video-edit-lab/run_pipeline.py",
@@ -1109,6 +1083,7 @@ def main() -> int:
             "fps": fps,
             "lut_preset": args.lut_preset,
             "fx": args.fx,
+            "style": args.style,
             "title": args.title,
             "subtitle": args.subtitle,
             "max_duration": args.max_duration,
@@ -1143,7 +1118,7 @@ def main() -> int:
     print(f"Overall Status : {overall_status}")
     print(f"Master MP4     : {master_path}")
     print(f"Loudness       : {loud_out.get('integrated_lufs')} LUFS | {loud_out.get('true_peak_dbtp')} dBTP | LRA {loud_out.get('lra_lu')} LU | Clips={spec_out.get('clipped_samples')}")
-    print(f"NLE Exports    : 03_timeline.otio, 03_timeline.fcpxml, 03_timeline.edl")
+    print("NLE Exports    : 03_timeline.otio, 03_timeline.fcpxml, 03_timeline.edl")
     print(f"Report         : {report_md_path}")
 
     return 1 if hard_fail else 0

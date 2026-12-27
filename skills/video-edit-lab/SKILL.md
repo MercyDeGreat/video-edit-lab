@@ -1,40 +1,50 @@
 ---
 name: video-edit-lab
-description: Studio-grade video editing router with 32 specialized editing craft skills, 10 verified Style Cards (styles/), 13 runnable Python CLI tools (scripts/), and a 115-sound real foley catalog. Use for any video edit, recut, reference analysis, beat-sync montage, software launch film, talking-head polish, podcast clip, color grade, sound mix, or NLE timeline export.
+description: Plan and edit video from clips, a transcript or a reference. Use for rough cuts, product tests, interviews, montages, screen demos, sound, titles and editable timeline exports.
 ---
 
-# Video Edit Lab (Unified Skill Router)
+# Video Edit Lab
 
-Paths in this router are relative to the Video Edit Lab root folder (the repository root, or the `video-edit-lab` folder created by `install.sh`), which contains `skills/`, `styles/`, and `scripts/` side by side. This router lives at `skills/video-edit-lab/SKILL.md`.
+Work from the directory containing `skills/`, `styles/` and `scripts/`. If only the playbooks are installed, use their editing advice and identify any missing tools before promising a render. Check a full installation with `python3 scripts/doctor.py`.
 
-Video Edit Lab turns raw clips, screen captures, podcasts, or briefs into clean, human-quality edits with zero AI slop. Works with **Claude Code, Cursor, Codex, Grok Bot**, and any NLE (**DaVinci Resolve, Premiere Pro, Final Cut Pro, CapCut, After Effects**).
+## Decide what the viewer needs to see or hear
 
-## 60-Second Workflow
+1. Read the brief and inspect the footage, including the audio. Find the moment that answers the viewer's question. Name the source file and time. If the footage does not show the answer, identify the missing shot.
+2. Choose the smallest set of playbooks below that fits this edit. Use a style card for starting settings. Keep explicit instructions, the speaker's meaning and source continuity ahead of preset timing.
+3. For dialogue, build a paper edit from the transcript. Compare both lines in every flagged pair. Keep price differences, changed conditions, corrections, two speakers agreeing and intentional pauses. Use `--retakes review` if the speaker labels or repeated lines are uncertain.
+4. For a visual sequence, list the shots in viewing order. Give each a role and a specific reason. In a microphone test, let the audience hear the same phrase through each microphone, keep music out of both samples and leave a moment for the listener to decide before the verdict.
+5. Review the cut with `--plan-only`. Check `edit_decisions.md` against the actual footage. Replace a generic reason such as “increase retention” with the information the shot adds. Remove a cut, title or effect that obscures the evidence.
 
-1. **Check your setup once** with `python3 scripts/doctor.py` (confirms `ffmpeg`, `ffprobe`, and the Python packages are installed, with one-line install hints).
-2. **Identify the format & pick a Style Card** from `styles/` (or extract a new one from a reference video with `scripts/analyze_reference.py` + `skills/style-matching-recut-analyzer/SKILL.md`).
-3. **Load 1 to 3 matching craft skills** from `skills/` using the routing table below.
-4. **Plan & QA the storyboard first** using `skills/visual-storyboard-pre-render-qa-gate/SKILL.md` before committing render time.
-5. **Execute & export** with `scripts/run_pipeline.py` (or individual tools in `scripts/`) to produce a mastered `-14 LUFS` MP4 plus editable `.otio`, `.fcpxml`, and `.edl` timelines.
-6. **Verify before delivery** with `scripts/audit_master.py` (8-gate audio/video QC), `scripts/mix_listen_qa.py` (Whisper listen check), and `scripts/compare_reference.py` (originality check).
+## Plan and render
 
----
+A story file names clips from the supplied input. Times are in seconds. Verify both the start and the end of each range against the source.
 
-## Core Zero-AI-Slop Standards
+```json
+{"shots": [
+  {"clip":"mic-a.mp4","role":"proof","in":1,"seconds":4,"why":"Hear the first outdoor phrase in full."},
+  {"clip":"mic-b.mp4","role":"proof","in":2,"seconds":4,"why":"Hear the same phrase with the second mic."},
+  {"clip":"host.mp4","role":"reaction","in":6,"seconds":2,"why":"Keep the look just before the verdict."}
+]}
+```
 
-- **Zero generic AI overlays:** No neon cyan/green pill badges, fake radar HUDs, or floating/pulsing idle loops on landed titles or UI cards.
-- **Real typography:** Use distinctive editorial/studio fonts matched to the format (see `styles/`); avoid default `Inter`, `Geist`, or `Instrument Serif` on hero titles unless matching a real product UI.
-- **Index-based beat math:** Calculate beat timestamps from beat index (`t = t0 + i * 60 / BPM`) so timelines never drift across 32+ bars; start camera/text moves 40 to 190 ms pre-hit so they land cleanly on the transient.
-- **Real audio & dynamics:** Draw from the 115-sound real foley catalog (`docs/sound_library_catalog.md`), never reuse a music track across consecutive edits (`scripts/asset_library.py`), align SFX on their first strong transient, rotate 2 to 3 takes on repeated clicks, and master to `-14.0 LUFS` with `<= -1.5 dBTP` and real dynamic range (`LRA >= 4.4 LU`).
-- **Safe zones & legibility:** Keep 9:16 captions inside 66 to 70% frame height (`Y 1265 to 1345 px`), group words by vocal energy, break on pauses `>= 150 ms`, hard-kill exiting caption groups, and verify legibility at 360 px phone width.
-- **Editable handoff:** Always offer non-destructive `.otio`, `.fcpxml`, or `.edl` timelines alongside the master MP4 and preserve manual user tweaks on later passes.
+```sh
+python3 scripts/run_pipeline.py --clips raw --story story.json --style field-test --out-dir out/test --plan-only
+```
 
----
+For a spoken edit use `--cutlist` with the paper edit's JSON instead of `--story`. Use `recreate_style.py` for a montage with a separate soundtrack. It does not preserve spoken source audio. See `scripts/README.md` for commands.
 
-## Intent -> Skill + Style Card + Script Routing Table
+Rerun the chosen plan without `--plan-only` to render. Play the transitions with headphones, check captions at phone size, and read the audit and mix reports. Distinguish warnings and skipped checks from passes. Deliver the MP4, requested timeline exports and any unresolved decisions. Verify an import in the requested editor before claiming that it worked.
+
+## Apply corrections
+
+Apply one-off notes to the current story or cut list. Save a lasting rule only when the user wants to reuse it. For example, `python3 scripts/editorial.py --preferences mine.velprefs.json --role payoff --extra-seconds 0.6` adds time to flexible payoff shots. Supply the same `--preferences` path on future runs. Use `--undo` to reverse the latest saved rule. Keep this file in the project, outside the installation.
+
+## Choose a playbook
 
 | User Intent | Primary Skills (`skills/`) | Style Card (`styles/`) | CLI Tools (`scripts/`) |
 |---|---|---|---|
+| **Product comparison or demonstration** | `before-and-after-proof-cuts`, `screen-recording-and-ui-zoom-choreography` | `field-test` | `run_pipeline.py`, `editorial.py` |
+| **Observational portrait or quiet reaction** | `emotional-pacing-and-comedic-timing`, `speech-j-cut-and-silence-trim-pacing` | `room-tone` | `rough_cut_paper_edit.py`, `run_pipeline.py` |
 | **First-time setup / project routing** | `video-edit-lab-onboarding` | Any in `styles/` | `doctor.py`, `asset_library.py` |
 | **Match a creator's style / recut from reference** | `style-matching-recut-analyzer`, `motion-video-analysis` | Extract new card or pick closest in `styles/` | `recreate_style.py` (auto-crops baked-in letterbox bars), `analyze_reference.py`, `compare_reference.py` |
 | **High-energy tech/brand hype montage** | `adaptive-audio-visual-rhythm-and-beat-sync-director`, `beat-sync-velocity-and-speed-ramps` | `tech-hype-montage` | `kinetic_fx.py`, `run_pipeline.py`, `build_lut.py`, `audit_master.py` |
@@ -55,9 +65,4 @@ Video Edit Lab turns raw clips, screen captures, podcasts, or briefs into clean,
 
 ---
 
-## Complete Inventory
-
-- **32 Craft Skills:** `skills/<skill-slug>/SKILL.md`
-- **10 Verified Style Cards:** `styles/<style-id>/style.json` and `styles/<style-id>/style.md` (index: `styles/README.md`)
-- **13 Runnable Python Tools:** `scripts/doctor.py`, `scripts/recreate_style.py`, `kinetic_fx.py`, `run_pipeline.py`, `analyze_reference.py`, `export_otio.py`, `rough_cut_paper_edit.py`, `render_motion_alpha.py`, `build_lut.py`, `audit_master.py`, `mix_listen_qa.py`, `compare_reference.py`, `asset_library.py`
-- **115-Sound Real Audio Catalog:** `docs/sound_library_catalog.md`
+The full checkout includes 32 playbooks alongside this router, 12 style cards in `styles/` and 14 Python tools in `scripts/`. The repository also includes a sound catalog at `docs/sound_library_catalog.md`. Verify the actual media paths before planning any cue.

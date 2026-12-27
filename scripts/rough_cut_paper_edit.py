@@ -5,10 +5,10 @@ Video Edit Lab: Transcript Rough-Cut & Paper Edit Builder (rough_cut_paper_edit.
 Ingests either:
   1. A Whisper / WhisperX word-timestamp JSON (--transcript words.json), OR
   2. A raw video/audio file (--input clip.mp4) using FFmpeg silencedetect
-     (and optional --transcribe via faster-whisper if model weights are available).
+     (no transcript is inferred in this mode).
 
 Features:
-  - Fuzzy retake / false-start collapse (keeps final clean delivery, logs [RETAKE_CUT])
+  - Conservative duplicate removal, editable overrides and a retained review list
   - Configurable dead-air silence pruning with natural breath/J-cut padding
   - Outputs:
       * Human-reviewable Paper Edit Markdown (Hook / Core Beats / Pruned Retakes / Running Time)
@@ -23,15 +23,26 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
+import math
 import re
 import shutil
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 
-FILLER_WORDS = {"um", "uh", "erm", "hmm", "uhh", "umm"}
+# An omitted speaker is unknown. Never assume two unknown speakers are the same.
+UNKNOWN_SPEAKER = "unknown"
+
+
+def speaker_id(value: Any) -> str:
+    """Treat unassigned diarization labels as unknown, even when the text repeats."""
+    label = "" if value is None else str(value).strip()
+    if label.casefold() in {"", "?", "unknown", "unknown speaker", "speaker_unknown", "unassigned", "none", "n/a"}:
+        return UNKNOWN_SPEAKER
+    return label
 
 
 def run_cmd(cmd: List[str]) -> Tuple[int, str, str]:
@@ -75,7 +86,9 @@ def detect_speech_via_silencedetect(
         "-af", f"silencedetect=noise={noise_db}dB:d={min_silence_s}",
         "-f", "null", "-",
     ]
-    _, _, err = run_cmd(cmd)
+    rc, _, err = run_cmd(cmd)
+    if rc:
+        raise RuntimeError(f"Audio detection failed: {err[-400:]}")
     silences: List[Tuple[float, float]] = []
     cur_start: Optional[float] = None
     for line in err.splitlines():
@@ -141,7 +154,7 @@ def load_transcript_segments(transcript_path: Path, max_gap_s: float = 0.65) -> 
                 "id": idx,
                 "start_s": round(float(seg.get("start", 0.0)), 3),
                 "end_s": round(float(seg.get("end", 0.0)), 3),
-                "speaker": str(seg.get("speaker", "SPEAKER_00")),
+                "speaker": speaker_id(seg.get("speaker")),
                 "text": txt,
             })
     elif isinstance(data, list):
@@ -153,56 +166,126 @@ def load_transcript_segments(transcript_path: Path, max_gap_s: float = 0.65) -> 
                 continue
             w_start = float(w.get("start", 0.0))
             w_end = float(w.get("end", w_start + 0.1))
-            if buf and ((w_start - buf[-1]["end"]) > max_gap_s or buf[-1]["word"].endswith((".", "?", "!"))):
+            if buf and (
+                (w_start - buf[-1]["end"]) > max_gap_s
+                or buf[-1]["word"].endswith((".", "?", "!"))
+                or speaker_id(w.get("speaker")) != buf[-1]["speaker"]
+            ):
                 raw_segments.append({
                     "id": len(raw_segments) + 1,
                     "start_s": round(buf[0]["start"], 3),
                     "end_s": round(buf[-1]["end"], 3),
-                    "speaker": str(buf[0].get("speaker", "SPEAKER_00")),
+                    "speaker": buf[0]["speaker"],
                     "text": " ".join(item["word"] for item in buf),
                 })
                 buf = []
-            buf.append({"word": word_txt, "start": w_start, "end": w_end, "speaker": w.get("speaker", "SPEAKER_00")})
+            buf.append({"word": word_txt, "start": w_start, "end": w_end, "speaker": speaker_id(w.get("speaker"))})
         if buf:
             raw_segments.append({
                 "id": len(raw_segments) + 1,
                 "start_s": round(buf[0]["start"], 3),
                 "end_s": round(buf[-1]["end"], 3),
-                "speaker": str(buf[0].get("speaker", "SPEAKER_00")),
+                "speaker": buf[0]["speaker"],
                 "text": " ".join(item["word"] for item in buf),
             })
 
+    previous = -1.0
     for seg in raw_segments:
-        seg["duration_s"] = round(max(0.05, seg["end_s"] - seg["start_s"]), 3)
+        start, end = seg["start_s"], seg["end_s"]
+        if not (math.isfinite(end) and 0 <= start < end and start >= previous):
+            raise ValueError(f"Invalid or out-of-order transcript at beat {seg['id']}")
+        previous = start
+        seg["duration_s"] = round(seg["end_s"] - seg["start_s"], 3)
         seg["status"] = "KEEP"
         seg["reason"] = "clean_delivery"
     return raw_segments
 
 
-def collapse_retakes(segments: List[Dict[str, Any]], similarity_threshold: float = 0.62, window_s: float = 20.0) -> None:
-    """Flag earlier repeated phrases within window_s as [RETAKE_CUT], keeping final clean delivery."""
-    def norm(text: str) -> str:
-        tokens = [t for t in re.sub(r"[^a-z0-9\s]", "", text.lower()).split() if t not in FILLER_WORDS]
-        return " ".join(tokens)
+def story_role(text: str) -> str:
+    """Conservative English hints for review. Never use them as a deletion rule."""
+    t = text.casefold().strip()
+    if t.startswith("[active speech beat"):
+        return "dialogue"
+    if t.endswith("?") or re.match(r"(but|except|the problem|what if)\b", t):
+        return "tension"
+    if re.match(r"(the result|in the end|it turns out|finally|turns out)\b", t):
+        return "payoff"
+    if re.search(r"\d|\b(compare|versus|watch|listen|test|proof)\b", t):
+        return "proof"
+    if re.match(r"(wow|oh|yeah|right|really)\b", t):
+        return "reaction"
+    return "dialogue"
 
-    n = len(segments)
-    for i in range(n - 1):
-        ti = norm(segments[i]["text"])
-        if not ti or segments[i]["text"].startswith("[Active speech beat"):
+
+def collapse_retakes(segments: List[Dict[str, Any]], similarity_threshold: float = 0.62,
+                     window_s: float = 20.0, *, mode="safe", keep=(), cut=()) -> None:
+    """Only collapse adjacent, substantial verbatim deliveries. Similarity prompts review."""
+    ids = {s["id"] for s in segments}
+    keep, cut = set(keep), set(cut)
+    if mode not in {"safe", "review", "off"} or keep & cut or (keep | cut) - ids:
+        raise ValueError("Check the retake mode and beat IDs. A beat cannot be kept and cut.")
+    if not ids - cut:
+        raise ValueError("The edit needs at least one retained beat.")
+
+    def normalize(text):
+        # Retain digits, signs, punctuation, units, negations, and non-Latin scripts.
+        return " ".join(unicodedata.normalize("NFC", text).split())
+
+    for i, seg in enumerate(segments):
+        seg["role"] = story_role(seg["text"])
+        seg.pop("review", None)
+        if seg["id"] in cut:
+            seg.update(status="MANUAL_CUT", reason="removed by editor")
             continue
-        for j in range(i + 1, n):
-            if (segments[j]["start_s"] - segments[i]["end_s"]) > window_s:
+        if seg["id"] in keep:
+            seg.update(status="KEEP", reason="protected by editor")
+            continue
+        if mode == "off" or seg.get("reason") == "speech_activity":
+            continue
+        first = normalize(seg["text"])
+        for j in range(i + 1, len(segments)):
+            other = segments[j]
+            gap = other["start_s"] - seg["end_s"]
+            if gap > window_s:
                 break
-            tj = norm(segments[j]["text"])
-            if not tj:
+            if other["id"] in cut:
                 continue
-            ratio = difflib.SequenceMatcher(None, ti, tj).ratio()
-            # Also catch false starts where earlier take is a prefix of later take
-            is_prefix = len(ti) >= 8 and tj.startswith(ti[: min(len(ti), 24)])
-            if ratio >= similarity_threshold or is_prefix:
-                segments[i]["status"] = "RETAKE_CUT"
-                segments[i]["reason"] = f"superseded by beat #{segments[j]['id']} (sim={ratio:.2f})"
+            second = normalize(other["text"])
+            same = first == second
+            speaker = speaker_id(seg.get("speaker"))
+            if (mode == "safe" and same and len(first.split()) >= 5 and j == i + 1
+                    and speaker != UNKNOWN_SPEAKER and speaker == speaker_id(other.get("speaker"))
+                    and 0 <= gap <= 2.0):
+                seg.update(status="RETAKE_CUT", reason=f"verbatim repeat by {speaker} at beat {other['id']}")
+                seg.pop("review", None)
                 break
+            ratio = difflib.SequenceMatcher(None, first.casefold(), second.casefold()).ratio()
+            if ratio >= similarity_threshold or (len(first) >= 8 and second.startswith(first)):
+                seg["review"] = {"with": other["id"], "similarity": round(ratio, 3),
+                                 "reason": "possible repetition" if same else "wording differs"}
+                break
+
+
+def retain_pauses(segments, raw_duration, holds):
+    """Keep the specified source room tone, capped at the next beat, including deleted takes."""
+    requests = {}
+    for spec in holds:
+        beat, seconds = spec.split("=", 1)
+        requests[int(beat)] = float(seconds)
+    if requests.keys() - {s["id"] for s in segments if s["status"] == "KEEP"}:
+        raise ValueError("A hold must follow a retained beat.")
+    for i, seg in enumerate(segments):
+        if seg["status"] != "KEEP":
+            continue
+        available = segments[i + 1]["start_s"] if i+1 < len(segments) else raw_duration
+        default = {"tension": 0.35, "reaction": 0.4}.get(seg["role"], 0.0)
+        requested = requests.get(seg["id"], default)
+        if not math.isfinite(requested) or requested < 0:
+            raise ValueError("Pause duration must be finite and nonnegative.")
+        extra = max(0.0, min(requested, available - seg["end_s"], raw_duration - seg["end_s"]))
+        seg["hold_s"] = round(extra, 3)
+        seg["end_s"] = round(seg["end_s"] + extra, 3)
+        seg["duration_s"] = round(seg["end_s"] - seg["start_s"], 3)
 
 
 def frames_to_smpte(frames: int, fps: float, start_hour: int = 0) -> str:
@@ -228,6 +311,8 @@ def build_outputs(
     kept = [s for s in segments if s["status"] == "KEEP"]
     pruned = [s for s in segments if s["status"] != "KEEP"]
 
+    retakes = sum(s["status"] == "RETAKE_CUT" for s in pruned)
+    manual = sum(s["status"] == "MANUAL_CUT" for s in pruned)
     timeline_cursor = 0.0
     v1_clips: List[Dict[str, Any]] = []
     a1_clips: List[Dict[str, Any]] = []
@@ -251,9 +336,16 @@ def build_outputs(
         else:
             core_beats.append(seg)
 
+        if seg.get("review"):
+            markers.append({"name": "Check repetition", "time_s": tl_in, "color": "YELLOW",
+                            "comment": f"Kept beat {seg['id']}. Compare with beat {seg['review']['with']}."})
         clip_name = f"Beat_{idx:02d}_{seg['speaker']}"
         v1_clips.append({
             "name": clip_name,
+            "beat": seg["id"],
+            "role": seg.get("role", "dialogue"),
+            "hold_s": seg.get("hold_s", 0),
+            "why": seg["reason"],
             "media_path": source_path,
             "source_in_s": seg["start_s"],
             "duration_s": dur,
@@ -288,6 +380,8 @@ def build_outputs(
 
     plan_json = {
         "timeline_name": f"{Path(source_path).stem}_RoughCut",
+        "decisions": segments,
+        "review_ids": [s["id"] for s in kept if s.get("review")],
         "fps": fps,
         "width": width,
         "height": height,
@@ -296,7 +390,8 @@ def build_outputs(
             "kept_duration_s": kept_duration_s,
             "trimmed_s": saved_s,
             "kept_beats": len(kept),
-            "pruned_retakes": len(pruned),
+            "pruned_retakes": retakes,
+            "manual_cuts": manual,
         },
         "tracks": {
             "V1_A_ROLL": v1_clips,
@@ -315,8 +410,8 @@ def build_outputs(
         "",
         "## Summary",
         f"- **Raw Runtime:** {raw_duration_s:.2f} s",
-        f"- **Rough-Cut Runtime:** {kept_duration_s:.2f} s (trimmed {saved_s:.2f} s of dead air / retakes)",
-        f"- **Kept Beats:** {len(kept)} | **Pruned Retakes:** {len(pruned)}",
+        f"- **Rough-Cut Runtime:** {kept_duration_s:.2f} s (trimmed {saved_s:.2f} s)",
+        f"- **Kept Beats:** {len(kept)} | **Pruned Retakes:** {retakes} | **Manual Cuts:** {manual}",
         f"- **Timebase:** {fps:.2f} fps ({width}x{height})",
         "",
         "## Hook (0.00 s to 3.00 s)",
@@ -334,10 +429,26 @@ def build_outputs(
     else:
         md_lines.append("- All beats fit within the opening hook window.")
 
-    md_lines.extend(["", "## Pruned Retakes & False Starts"])
+    md_lines.extend(["", "## Check these lines before cutting"])
+    by_id = {s["id"]: s for s in segments}
+    for b in kept:
+        note = b.get("review")
+        if note:
+            other = by_id[note["with"]]
+            md_lines.extend([
+                f"- Kept #{b['id']} and #{other['id']} ({note['reason']}).",
+                f"  - {b['start_s']:.2f}s · {b['speaker']} — {b['text']}",
+                f"  - {other['start_s']:.2f}s · {other['speaker']} — {other['text']}",
+            ])
+    if not plan_json["review_ids"]:
+        md_lines.append("- No similar lines flagged.")
+    md_lines.extend(["", "## Source decisions", "", "| Beat | Role | Decision | Hold |", "|---|---|---|---|"])
+    for b in segments:
+        md_lines.append(f"| {b['id']} | {b.get('role','dialogue')} | {b['status']} | {b.get('hold_s',0):.2f}s |")
+    md_lines.extend(["", "## Removed lines"])
     if pruned:
         for p in pruned:
-            md_lines.append(f"- ~~`[{p['start_s']:.2f}s -> {p['end_s']:.2f}s]` {p['text']}~~ (`[RETAKE_CUT]`: {p['reason']})")
+            md_lines.append(f"- ~~`[{p['start_s']:.2f}s -> {p['end_s']:.2f}s]` {p['text']}~~ (`[{p['status']}]` {p['reason']})")
     else:
         md_lines.append("- None detected.")
 
@@ -353,6 +464,12 @@ def main() -> int:
     parser.add_argument("--silence-db", type=float, default=-32.0, help="FFmpeg silencedetect noise floor in dB (default: -32.0)")
     parser.add_argument("--min-silence", type=float, default=0.35, help="Minimum silence duration to cut in seconds (default: 0.35)")
     parser.add_argument("--pad-ms", type=float, default=80.0, help="Breath / J-cut pad in ms around speech (default: 80)")
+    parser.add_argument("--retakes", choices=["safe", "review", "off"], default="safe",
+                        help="Remove only clear repeats, flag only, or skip comparisons")
+    parser.add_argument("--keep-beat", type=int, action="append", default=[], help="Protect one source beat ID")
+    parser.add_argument("--cut-beat", type=int, action="append", default=[], help="Remove one source beat ID")
+    parser.add_argument("--hold-after", action="append", default=[], metavar="ID=SECONDS",
+                        help="Keep a pause up to the next source line, e.g. 3=0.8")
     args = parser.parse_args()
 
     if not args.input and not args.transcript:
@@ -380,7 +497,10 @@ def main() -> int:
         if not tr_path.exists():
             print(f"ERROR: Transcript file not found: {tr_path}", file=sys.stderr)
             return 1
-        segments = load_transcript_segments(tr_path)
+        try:
+            segments = load_transcript_segments(tr_path)
+        except (ValueError, TypeError) as exc:
+            parser.error(str(exc))
         if raw_dur <= 0 and segments:
             raw_dur = max(s["end_s"] for s in segments)
     else:
@@ -392,7 +512,15 @@ def main() -> int:
             pad_s=args.pad_ms / 1000.0,
         )
 
-    collapse_retakes(segments)
+    if not segments:
+        parser.error("No usable transcript segments.")
+    if args.input and any(s["end_s"] > raw_dur + 1 / fps for s in segments):
+        parser.error("Transcript extends past the source media.")
+    try:
+        collapse_retakes(segments, mode=args.retakes, keep=args.keep_beat, cut=args.cut_beat)
+        retain_pauses(segments, raw_dur, args.hold_after)
+    except ValueError as exc:
+        parser.error(str(exc))
     md_text, plan_json, edl_text = build_outputs(segments, source_path, fps, width, height, raw_dur)
 
     stem = Path(source_path).stem
@@ -407,7 +535,7 @@ def main() -> int:
     s = plan_json["summary"]
     print(f"[rough_cut_paper_edit] Source: {Path(source_path).name}")
     print(f"  Raw -> Rough Cut : {s['raw_duration_s']}s -> {s['kept_duration_s']}s (trimmed {s['trimmed_s']}s)")
-    print(f"  Beats / Retakes  : {s['kept_beats']} kept beats, {s['pruned_retakes']} pruned retakes")
+    print(f"  Beats / Retakes  : {s['kept_beats']} kept beats, {s['pruned_retakes']} pruned retakes, {s['manual_cuts']} manual cuts")
     print(f"  Paper Edit MD    : {md_path}")
     print(f"  OTIO Cutlist JSON: {json_path}")
     print(f"  CMX 3600 EDL     : {edl_path}")

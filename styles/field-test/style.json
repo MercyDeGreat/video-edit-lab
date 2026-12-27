@@ -1,0 +1,46 @@
+{
+  "id": "field-test",
+  "name": "Field Test",
+  "category": "Product comparisons and visible proof",
+  "aspect_ratios": [
+    "16:9",
+    "9:16"
+  ],
+  "fps": 24,
+  "measured_targets": {
+    "lufs": -14,
+    "true_peak_dbtp": -1.5
+  },
+  "palette": {
+    "background": "#FFF8E9",
+    "primary_text": "#172A37",
+    "accent": "#EB522E",
+    "lut_preset": "none"
+  },
+  "typography": {
+    "headline_font": "Arial",
+    "casing": "Sentence case"
+  },
+  "editorial": {
+    "durations": {
+      "setup": 1.8,
+      "tension": 1.6,
+      "proof": 3.6,
+      "payoff": 2.6,
+      "reaction": 1.3,
+      "detail": 1.5,
+      "action": 1.4,
+      "dialogue": 3.0,
+      "shot": 2.1
+    },
+    "effects": true,
+    "spacing_s": 3
+  },
+  "pipeline_flags": {
+    "fps": 24,
+    "aspect": "16:9",
+    "target-lufs": -14,
+    "lut-preset": "none",
+    "fx": "auto"
+  }
+}

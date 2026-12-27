@@ -1,65 +1,56 @@
 # Video Edit Lab
 
-**Turn raw clips into clean, human-quality edits, or match any creator's pacing, without AI slop.**
+**Give an editing agent your footage and a brief. Review why each shot made the cut, then render an MP4 and keep the timeline.**
 
 Created by [@MercyDeGreat](https://github.com/MercyDeGreat).
 
-Video Edit Lab gives your AI assistant real editorial taste (32 step-by-step editing playbooks), 10 ready-to-use Style Cards (`styles/`), 13 runnable Python tools, and a 115-sound real foley catalog. It works with **CapCut, Premiere Pro, DaVinci Resolve, Final Cut Pro, After Effects**, or direct code (`ffmpeg` / Remotion).
+A reviewer says “The first mic costs $50” and “The second mic costs $500.” A text similarity check once cut the first line. Video Edit Lab now keeps both prices, flags the pair for review and records the decision in the paper edit. [Run the comparison yourself](benchmarks/README.md).
 
----
+## Try an edit with the included footage
 
-## Start in 60 seconds
+You'll need Python 3.10+, FFmpeg and ffprobe. Run these commands from the repository root. On Windows, use `python` if your launcher doesn't provide `python3`.
 
-### Option 1: 1-line install for your AI assistant (no coding needed)
-
-Works with **Claude Code, Cursor, Codex, or Grok Bot**.
-
-1. Install with the standard skills CLI (discovers all 32 craft skills plus the `video-edit-lab` router):
-   ```bash
-   npx skills add MercyDeGreat/video-edit-lab
-   ```
-   The skills CLI installs skill folders. To also copy the 10 Style Cards (`styles/`) and 13 Python tools (`scripts/`) next to them, use the bundled installer instead:
-   ```bash
-   git clone https://github.com/MercyDeGreat/video-edit-lab.git && cd video-edit-lab && ./install.sh --claude
-   ```
-   *(Swap `--claude` for `--cursor`, `--codex`, or `--all`. Remove cleanly anytime with `./install.sh --uninstall --claude`.)*
-
-2. Ask your AI assistant in plain English:
-   - *"Edit the clips in `./my_clips` using the `tech-hype-montage` style card and give me an editable DaVinci Resolve timeline."*
-   - *"Study `reference.mp4` and recut my clips to match its beat and pacing, with zero AI overlays."*
-   - *"Clean up the audio and cut out dead air and retakes from `talking_head.mp4` using `editorial-talking-head`."*
-
-Your assistant automatically routes through `skills/video-edit-lab/SKILL.md`, picks the right playbooks from `skills/`, loads the matching preset from `styles/`, and runs the tools in `scripts/`.
-
-### Option 2: Run the 1-command studio pipeline
-
-If you want to run everything yourself from the terminal:
-
-```bash
-pip install -r scripts/requirements.txt
-python3 scripts/doctor.py   # one-second setup check with install hints
-
-python3 scripts/run_pipeline.py \
-  --clips ./my_clips \
-  --reference ./reference.mp4 \
-  --title "MY LAUNCH" \
-  --subtitle "BUILT WITH VIDEO EDIT LAB" \
-  --out-dir ./output
+```sh
+python3 -m pip install -r scripts/requirements.txt
+python3 scripts/doctor.py
+python3 scripts/run_pipeline.py --clips showcase/06_kodak-halation-color-finishing.mp4 --story examples/grade-study.json --style field-test --out-dir out/study --plan-only
 ```
 
-In one run, `./output` gets:
-- **`05_master.mp4`**: your finished 1080p edit, color-graded and loudness-mastered so it will not clip on TikTok, YouTube, or X.
-- **`03_timeline.otio`, `.fcpxml`, `.edl`**: editable project files you can open straight in DaVinci Resolve, Premiere Pro, or Final Cut Pro.
-- **`06_compare_sheet.jpg` & `pipeline_report.md`**: a side-by-side visual check and automatic audio/video quality report.
+Open `out/study/edit_decisions.md`. The four shots put two untreated views next to their graded counterparts. Change the order or timing in [the story](examples/grade-study.json), then run the same command without `--plan-only`. The output folder includes `05_master.mp4`, timeline exports and an audio/video report. For animated titles, install Chromium with `python3 -m playwright install chromium` and add `--title "The same light, twice"`.
 
----
+## Choose a starting point
 
-## 10 Ready-to-Use Style Cards (`styles/`)
+| Your material | First step |
+|---|---|
+| Interview, tutorial or podcast | [Build a paper edit](scripts/README.md#dialogue-and-retakes) and review the lines marked for possible repetition. |
+| Several shots and a story | [Choose each shot's role](scripts/README.md#story-and-timing), such as setup, tension, proof or payoff. |
+| A reference and your own footage | Use [recreate_style.py](scripts/recreate_style.py) to match pacing and movement. This montage tool uses music and effects for audio. Use the main pipeline for spoken sound. |
+| Feedback on a previous cut | [Save an editing preference](scripts/README.md#local-preferences), such as a longer payoff or fewer zooms. |
 
-Invoke any proven look by name. Each Style Card ships with machine-readable targets (`style.json`) and a full human production recipe (`style.md`) covering pacing, typography, caption safe zones, motion physics, and real foley. Full index: [styles/README.md](styles/README.md).
+`--fx auto` considers visible movement, available footage, sound, shot purpose and time since the last accent. A straight cut is often the best result. Use `--fx none` for no kinetic effects. These are inspectable rules. The agent or editor supplies the creative brief and the shots that prove it.
+
+## Use with an editing agent
+
+For the 32 playbooks and router from the default branch, run `npx skills add MercyDeGreat/video-edit-lab`. To include the scripts and style cards, use the bundled installer from this checkout instead.
+
+```sh
+./install.sh --claude
+```
+
+Use `--cursor` or `--codex` for those editors. On Windows, run the installer in Git Bash or WSL. The Python commands also work directly in the checkout.
+
+> Cut my microphone test down to the question, both price points, the outdoor samples and my verdict. Keep the pause before my reaction. Show me the shot list and explain every proposed removal before rendering.
+
+Start with the [agent guide](skills/video-edit-lab/SKILL.md), [CLI guide](scripts/README.md) or [repeatable tests and blind review](benchmarks/README.md).
+
+## 12 Style Cards
+
+The [style index](styles/README.md) describes each look. The main pipeline reads render defaults from the selected JSON card. Field Test and Room Tone also set role durations, motion rules and title design. Explicit CLI settings and source ranges take priority.
 
 | Style Card | Format | FPS | Target Audio | Best For |
 |---|---|---|---|---|
+| [`field-test`](styles/field-test/style.md) | 16:9 / 9:16 | 24 | -14 LUFS | Side-by-side product tests with steady evidence shots and a cream label |
+| [`room-tone`](styles/room-tone/style.md) | 16:9 / 9:16 | 24 | -14 LUFS | Small gestures, reaction holds and a quiet italic title |
 | [`tech-hype-montage`](styles/tech-hype-montage/style.md) | 16:9 / 9:16 | 24 | -14.9 LUFS, 4.4+ LU LRA | Accelerating beat-locked hardware & builder montages |
 | [`center-locked-icon-teaser`](styles/center-locked-icon-teaser/style.md) | 16:9 / 9:16 | 60 | -15.0 LUFS, 7.5 LU LRA | 9s pixel-locked brand teasers (2D motion + 3D plates) |
 | [`dark-cinema-product-launch`](styles/dark-cinema-product-launch/style.md) | 16:9 | 60 | -14.0 LUFS, 6 to 9 LU | Linear / Apple / Stripe style 3D UI software launch films |
@@ -73,9 +64,9 @@ Invoke any proven look by name. Each Style Card ships with machine-readable targ
 
 ---
 
-## Verified Studio Proofs
+## Showcase
 
-Every master below was built end-to-end with Video Edit Lab, passed **8/8 `audit_master.py` QC gates**, and exported alongside real editable NLE timelines (`.otio`, `.fcpxml`, `.edl`).
+These are earlier examples. Their measurements describe those particular edits. For the revised logic, see the [benchmark and review method](benchmarks/README.md).
 
 ### 1. 9-Second Center-Locked Brand Teaser (`1920x1080 @ 60 fps`)
 - **Verified metrics:** **100.0% beat/onset lock** (0-frame drift across a `0.267s -> 0.500s` decelerating mechanical click ramp), **-15.0 LUFS**, **-1.9 dBTP**, **7.5 LU** loudness range, **150 ms dead-silence pre-drop notch + 60 Hz sub-drop**, 8/8 QC pass, editable `.otio` timeline.
@@ -96,7 +87,7 @@ Every master below was built end-to-end with Video Edit Lab, passed **8/8 `audit
 
 ![Flagship Showcase Contact Sheet](showcase/flagship_qa_contact_sheet.jpg)
 
-### 8 Before-and-After Skill Proofs
+### Eight before-and-after edits
 
 | # | Style | Watch Video |
 |---|---|---|
@@ -118,25 +109,26 @@ Every master below was built end-to-end with Video Edit Lab, passed **8/8 `audit
 Click any section below to inspect the full technical toolkit.
 
 <details>
-<summary><strong>13 Runnable Python CLI Tools (scripts/)</strong></summary>
+<summary><strong>14 Python tools (scripts/)</strong></summary>
 
 Full copy-paste commands live in [scripts/README.md](scripts/README.md).
 
 | Script | What it does |
 |---|---|
-| [scripts/doctor.py](scripts/doctor.py) | **1-second preflight setup check:** verifies Python, `ffmpeg`, `ffprobe`, and the Python packages, lists optional extras (OpenTimelineIO, Whisper, Node.js, Chrome) with one-line install hints, and supports `--json`. |
-| [scripts/recreate_style.py](scripts/recreate_style.py) | **1-command reference style recreation:** extracts any reference video's pacing, beat map, motion energy, and color mood, scores your raw clips for sharpness and action peaks, auto-crops baked-in letterbox or pillarbox bars, and renders an original remix MP4 + `.otio`/`.fcpxml`/`.edl` timeline + contact sheet. |
-| [scripts/kinetic_fx.py](scripts/kinetic_fx.py) | **Studio kinetic FX engine:** renders smooth S-curve velocity speed ramps (optical-flow slow-mo + shutter motion blur), beat-synced punch-zooms, damped impact camera shake (zero black borders), warm optical halation flash hits, and directional whip blur. |
-| [scripts/run_pipeline.py](scripts/run_pipeline.py) | **1-command master pipeline:** runs reference analysis, music selection, optional kinetic FX (`--fx`), 3D LUT grade, editable timeline export, alpha lower-third, `-14 LUFS` master render, and automatic QA in one go. |
+| [scripts/editorial.py](scripts/editorial.py) | Save or undo local preferences and explain the choices behind each edit. |
+| [scripts/doctor.py](scripts/doctor.py) | **Setup check** verifies Python, `ffmpeg`, `ffprobe`, and the Python packages, lists optional extras (OpenTimelineIO, Whisper, Node.js, Chrome) with one-line install hints, and supports `--json`. |
+| [scripts/recreate_style.py](scripts/recreate_style.py) | **Reference matching** extracts any reference video's pacing, beat map, motion energy, and color mood, scores your raw clips for sharpness and action peaks, auto-crops baked-in letterbox or pillarbox bars, and renders an original remix MP4 + `.otio`/`.fcpxml`/`.edl` timeline + contact sheet. |
+| [scripts/kinetic_fx.py](scripts/kinetic_fx.py) | **Motion effects** renders smooth S-curve velocity speed ramps (optical-flow slow-mo + shutter motion blur), beat-synced punch-zooms, damped impact camera shake (zero black borders), warm optical halation flash hits, and directional whip blur. |
+| [scripts/run_pipeline.py](scripts/run_pipeline.py) | **Master pipeline** plans source ranges and can run reference analysis, music selection, optional kinetic FX (`--fx`), 3D LUT grade, editable timeline export, alpha lower-third, `-14 LUFS` master render, and automatic QA in one go. |
 | [scripts/analyze_reference.py](scripts/analyze_reference.py) | Measures any reference video's cuts, pacing, BPM, loudness, and recommended beat-sync style. |
 | [scripts/export_otio.py](scripts/export_otio.py) | Exports editable `.otio`, `.fcpxml`, and `.edl` timelines for DaVinci Resolve, Premiere Pro, and Final Cut Pro. |
-| [scripts/rough_cut_paper_edit.py](scripts/rough_cut_paper_edit.py) | Removes dead air and retakes from long talking-head footage and outputs a readable cut list + EDL. |
+| [scripts/rough_cut_paper_edit.py](scripts/rough_cut_paper_edit.py) | Checks possible retakes and writes a paper edit, cut list and EDL. |
 | [scripts/render_motion_alpha.py](scripts/render_motion_alpha.py) | Renders HTML/CSS/SVG motion graphics frame-by-frame to transparent ProRes 4444 `.mov` or `.mp4`. |
 | [scripts/build_lut.py](scripts/build_lut.py) | Generates verified `.cube` 3D color grading LUTs (`kodak2383_warm`, `dark_minimal_ui`, `vox_editorial`, `log_to_rec709_clean`). |
 | [scripts/audit_master.py](scripts/audit_master.py) | Checks finished renders for clipping, loudness, frame rate lock, black frames, and safe zones. |
 | [scripts/mix_listen_qa.py](scripts/mix_listen_qa.py) | Listens back to the final mix with Whisper to catch music drowning out speech or audio clipping. |
-| [scripts/compare_reference.py](scripts/compare_reference.py) | Generates a side-by-side contact sheet comparing your edit to a reference and checks originality. |
-| [scripts/asset_library.py](scripts/asset_library.py) | Tracks your saved Style Cards and 115 real sounds so consecutive edits never reuse the same music track. |
+| [scripts/compare_reference.py](scripts/compare_reference.py) | Compare sampled frames and pacing against the reference. Similarity alone cannot establish originality. |
+| [scripts/asset_library.py](scripts/asset_library.py) | Track style references and the sounds you import. Exclude recently used tracks from searches. |
 
 </details>
 
@@ -149,16 +141,16 @@ Full copy-paste commands live in [scripts/README.md](scripts/README.md).
 - [motion-video-analysis](skills/motion-video-analysis/SKILL.md) - Shot-by-shot reference breakdown and technique extraction.
 
 ### Hooks, Pacing & Retention
-- [First-3-Second Viral Hook Architect](skills/first-3-second-viral-hook-architect/SKILL.md) - Frame-1 proof, clear headlines, and instant audio pickups.
-- [Talking-Head Retention Overlays](skills/talking-head-retention-overlays/SKILL.md) - Clean creator captions, editorial lower-thirds, and visual resets.
-- [Speech J-Cut & Silence-Trim Pacing](skills/speech-j-cut-and-silence-trim-pacing/SKILL.md) - Dead-air removal, ~100 ms J-cuts, and eye-line punch-ins.
+- [Opening a video](skills/first-3-second-viral-hook-architect/SKILL.md) - Choose an opening question, demonstration or reaction that the footage can support.
+- [Talking-Head Retention Overlays](skills/talking-head-retention-overlays/SKILL.md) - Time captions and labels to the words and keep the evidence visible.
+- [Speech J-Cut & Silence-Trim Pacing](skills/speech-j-cut-and-silence-trim-pacing/SKILL.md) - Protect reactions and choose where speech and picture should change.
 - [Before-and-After Proof Cuts](skills/before-and-after-proof-cuts/SKILL.md) - Fast raw-vs-edited visual transformation cuts.
-- [Long-Form YouTube Retention Architecture](skills/long-form-youtube-retention-architecture/SKILL.md) - Open loops, re-hooks, and chapter pacing for 8 to 30 min videos.
+- [Structuring a long YouTube video](skills/long-form-youtube-retention-architecture/SKILL.md) - Open loops, re-hooks, and chapter pacing for 8 to 30 min videos.
 - [Emotional Pacing & Comedic Timing](skills/emotional-pacing-and-comedic-timing/SKILL.md) - Strategic silence, reaction L-cuts, and music drop-outs.
-- [Seamless Loop & End-Card Retention Engineering](skills/seamless-loop-and-end-card-retention-engineering/SKILL.md) - Seamless visual and audio loops for short-form retention.
+- [Loops and end cards](skills/seamless-loop-and-end-card-retention-engineering/SKILL.md) - Seamless visual and audio loops for short-form retention.
 
 ### Rhythm, Transitions, 3D Motion & Typography
-- [Adaptive Audio-Visual Rhythm & Beat-Sync Director](skills/adaptive-audio-visual-rhythm-and-beat-sync-director/SKILL.md) - Pick the right cut-sync law for each music type.
+- [Cutting to the music](skills/adaptive-audio-visual-rhythm-and-beat-sync-director/SKILL.md) - Pick the right cut-sync law for each music type.
 - [Beat-Sync Velocity & Speed Ramps](skills/beat-sync-velocity-and-speed-ramps/SKILL.md) - Beat-grid cuts, smooth speed curves, and impact hit-frames.
 - [Seamless Masking & Match Cuts](skills/seamless-masking-and-match-cuts/SKILL.md) - Match-on-action cuts, whip-pans, and masked transitions.
 - [Kinetic Typography & Lyric Depth Editing](skills/kinetic-typography-and-lyric-depth-editing/SKILL.md) - Beat-flipped typography and text-behind-subject reveals.
@@ -177,7 +169,7 @@ Full copy-paste commands live in [scripts/README.md](scripts/README.md).
 - [Multi-Format Vertical Reframing & Podcast Clipping](skills/multi-format-vertical-reframing-and-podcast-clipping/SKILL.md) - Clean 9:16 active-speaker and split-screen reframing.
 - [Reaction, Split-Screen & Green-Screen Commentary](skills/reaction-split-screen-and-green-screen-commentary/SKILL.md) - 60/40 splits, voice ducking, and freeze-frame callouts.
 - [Direct-Response UGC & VSL Conversion Editing](skills/direct-response-ugc-and-vsl-conversion-editing/SKILL.md) - Proof-first hooks and clean conversion pacing.
-- [AI-Hybrid Footage Integration (Zero AI Slop)](skills/ai-hybrid-footage-integration-zero-ai-slop/SKILL.md) - Match grain, black levels, and cadence when mixing AI cutaways with real footage.
+- [Mixing generated and filmed footage](skills/ai-hybrid-footage-integration-zero-ai-slop/SKILL.md) - Match grain, black levels, and cadence when mixing AI cutaways with real footage.
 
 ### Pro Post-Production, Storyboards & QA
 - [NLE Timeline Interchange (OTIO, FCPXML, Resolve & Premiere)](skills/nle-timeline-interchange-otio-fcpxml-resolve-premiere/SKILL.md) - Non-destructive multi-track timeline export and live NLE control.
@@ -185,34 +177,38 @@ Full copy-paste commands live in [scripts/README.md](scripts/README.md).
 - [AI Rotoscoping, Depth & Point-Tracking VFX](skills/ai-rotoscoping-depth-point-tracking-vfx/SKILL.md) - Clean subject mattes, Z-depth layers, and camera-locked callouts.
 - [Dialogue Post-Audio & Stem Restoration](skills/dialogue-post-audio-stem-restoration/SKILL.md) - Neural voice cleanup, de-reverb, and broadcast leveling.
 - [motion-storyboard-from-brief](skills/motion-storyboard-from-brief/SKILL.md) - Turn any brief into a storyboard and shot list.
-- [Visual Storyboard Pre-Render QA Gate](skills/visual-storyboard-pre-render-qa-gate/SKILL.md) - Catch framing, typography, and AI-slop issues before final delivery.
+- [Storyboard review](skills/visual-storyboard-pre-render-qa-gate/SKILL.md) - Review framing, type and unnecessary effects before the render.
 
 </details>
 
 <details>
 <summary><strong>115-Sound Real Audio Catalog, Standards &amp; Folder Layout</strong></summary>
 
-- **Real Sound Library:** 115 human-recorded, license-safe sounds across 8 families (music beds, UI clicks, paper foley, organic whooshes, impacts/sub-drops, film textures, ambiences, and lifestyle foley). Full index: [docs/sound_library_catalog.md](docs/sound_library_catalog.md).
-- **Default Master Standards:** `24.0 fps` or `60.0 fps` CFR, `-14.0 LUFS` integrated loudness, `<= -1.5 dBTP` true peak (zero clipping), `~100 ms` J-cuts for speech, `+-25 ms` beat-sync tolerance, and zero neon AI HUDs.
+- The catalog lists 115 sounds across 8 families (music beds, UI clicks, paper foley, organic whooshes, impacts/sub-drops, film textures, ambiences, and lifestyle foley). Full index: [docs/sound_library_catalog.md](docs/sound_library_catalog.md).
+- **Typical delivery targets** `24.0 fps` or `60.0 fps` CFR, `-14.0 LUFS` integrated loudness, `<= -1.5 dBTP` true peak (zero clipping), `~100 ms` J-cuts for speech, `+-25 ms` beat-sync tolerance, and a final visual review.
 
 ```
 video-edit-lab/
 ├── README.md
 ├── install.sh                 (1-line installer for Claude Code, Cursor & Codex)
 ├── LICENSE
+├── benchmarks/               (fixtures and blind review)
+├── tests/
 ├── docs/
 │   └── sound_library_catalog.md
 ├── examples/
+│   ├── grade-study.json
 │   ├── vel_teaser_9s_contact_sheet.jpg
 │   ├── tech_hype_15_contact_sheet.jpg
 │   ├── kinetic_fx_contact_sheet.jpg
 │   └── recreate_style_contact_sheet.jpg
 ├── styles/
 │   ├── README.md
-│   └── <style-id>/            (10 verified Style Cards: style.json + style.md)
+│   └── <style-id>/            (12 Style Cards: style.json + style.md)
 ├── scripts/
 │   ├── README.md
 │   ├── requirements.txt
+│   ├── editorial.py
 │   ├── doctor.py
 │   ├── recreate_style.py
 │   ├── kinetic_fx.py

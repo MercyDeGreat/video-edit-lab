@@ -1,0 +1,8 @@
+{
+  "shots": [
+    {"clip": "06_kodak-halation-color-finishing.mp4", "role": "setup", "in": 0, "seconds": 1.25, "why": "Establish the neutral portrait before any treatment."},
+    {"clip": "06_kodak-halation-color-finishing.mp4", "role": "proof", "in": 4.25, "seconds": 2.5, "why": "Let the viewer compare skin tone and the background without changing the crop."},
+    {"clip": "06_kodak-halation-color-finishing.mp4", "role": "proof", "in": 1.375, "seconds": 1.25, "why": "Reset to the untreated cup and watch the white ceramic."},
+    {"clip": "06_kodak-halation-color-finishing.mp4", "role": "payoff", "in": 7, "seconds": 2.5, "why": "Hold the graded pour until the change in the highlights is visible."}
+  ]
+}

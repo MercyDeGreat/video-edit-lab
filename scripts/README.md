@@ -1,18 +1,73 @@
-# Video Edit Lab: Executable CLI Scripts Toolkit
-
-Thirteen deterministic Python CLI tools built by Video Edit Lab (`@MercyDeGreat`) to pair the 32 editorial skills with real, repeatable post-production execution: reference analysis, editable NLE timeline interchange, transcript rough cuts, automated post-render QC, 33x33x33 `.cube` 3D LUT generation, virtual-clock ProRes 4444 alpha motion rendering, final-mix speech listen-back QA, side-by-side reference comparison, and persistent asset/style library management.
+# Video Edit Lab command line
 
 ## Setup
 
 Requires Python 3.10+ and `ffmpeg` / `ffprobe` on `PATH`.
 
 ```bash
-pip install -r scripts/requirements.txt
+python3 -m pip install -r scripts/requirements.txt
+# Optional for titles and motion graphics
+python3 -m playwright install chromium
 ```
 
-## 0. Single-Command Master Studio Pipeline (`run_pipeline.py`)
+## Dialogue and retakes
 
-Chains all Video Edit Lab CLI tools into a single turnkey production run: probes raw clips, extracts pacing/BPM from an optional reference video, selects an unused BPM-matched music bed from the persistent library (`--exclude-recent 3`), builds an optional 3D `.cube` LUT, exports editable 7-track `.otio`/`.fcpxml`/`.edl` timelines, renders an optional ProRes 4444 alpha editorial lower-third, masters a Rec.709 2-pass `-14.0 LUFS` (`<= -1.5 dBTP`) MP4, and runs `audit_master.py`, `mix_listen_qa.py`, and `compare_reference.py` into a unified `pipeline_report.md`.
+```sh
+python3 scripts/rough_cut_paper_edit.py --input review.mp4 --transcript words.json --out-dir out/paper
+python3 scripts/run_pipeline.py --clips review.mp4 --cutlist out/paper/review_cutlist.json --fx auto --out-dir out/review --plan-only
+```
+
+Supply both source and transcript for a renderable, text-aware cut. Without a transcript the rough cut uses detected sound levels only. Without a media file the transcript produces a paper edit for review. The main pipeline takes the ordered V1 ranges and linked source sound, with timing rounded to frames. It does not import arbitrary effects, gaps or extra tracks from an NLE. Pass the original source in `--clips`.
+
+- `--retakes safe` drops an earlier line only for adjacent verbatim repeats of five or more words spoken by the same identified speaker within two seconds. It keeps digits, punctuation, case and non-Latin text intact. Unknown speakers, short responses and near matches stay in the edit.
+- `--retakes review` flags possible repeats and keeps them all. Use this for performances, intentional repetition or uncertain speaker labels. `--retakes off` skips comparisons.
+- Add `--keep-beat 4`, `--cut-beat 5` or `--hold-after 3=0.8` to the rough-cut command. Repeat those options for other source IDs. Holds stop at the next original line, even if that line was removed.
+- Inspect `review_ids`, the source decisions and yellow markers. English cues suggest roles for review and preserve a little source room after questions and reactions. They never trigger removal. Check ambiguous speech, overlaps and any deliberate repetition manually.
+
+## Story and timing
+
+```json
+{
+  "shots": [
+    {"clip": "desk.mp4", "role": "setup", "why": "Show both microphones."},
+    {"clip": "test.mp4", "role": "proof", "in": 2.0, "seconds": 4.5, "why": "Hear both outdoor samples."},
+    {"clip": "face.mp4", "role": "reaction", "why": "Keep the pause before the verdict."}
+  ]
+}
+```
+
+Save this as `story.json` and run `python3 scripts/run_pipeline.py --clips raw --story story.json --style field-test --out-dir out/test --plan-only`. The [included color study](../examples/grade-study.json) works with the bundled footage. Each `clip` must be a unique filename or absolute path among the supplied clips. The array sets the order. Times are seconds. A reviewed sequence that exceeds `--max-duration` raises an error so the ending survives.
+
+Roles include `setup`, `tension`, `proof`, `payoff`, `reaction`, `dialogue`, `detail`, `action` and `shot`. The last three can receive an automatic accent. The others keep their native movement. Use actual dialogue boundaries for speech. The agent can suggest roles, but the script cannot infer a whole story from pixels.
+
+- `--fx auto` samples the chosen window at eight frames per second. A steady marked detail may get a small push. Sustained movement with enough spare frames may get a ramp. Unlabelled source audio in the main pipeline, possible hard cuts and adjacent accents favor a clean cut. There are no automatic flashes or shakes.
+- `--fx none` leaves kinetic effects off. Explicit names such as `--fx punch_zoom` override auto rules in the main pipeline. A manual velocity ramp changes picture timing, so avoid it on dialogue.
+- Without a story or cut list, the main pipeline takes one excerpt per clip in input order. The two speech cards retain full takes. A duration cap never loops footage to fill time.
+- `--style` reads the card defaults. Exact source durations override pacing preferences. Card titles need `--title` and Chromium. The timeline files carry source clips, timing and markers. Generated pixel effects and the mastered mix are rendered into the MP4.
+- Use `--plan-only` on either pipeline. Review `edit_decisions.md` and `edit_decisions.json` before rerunning without the flag. Edit the source story or cut list to make corrections. The decision log is a report.
+- Reference matching preserves the reference rhythm and selects sufficiently long clips by motion, quality and reuse. It creates a montage soundtrack from supplied music or foley. Without them expect silence. Use the main pipeline when preserving spoken sound is essential.
+
+## Local preferences
+
+```sh
+python3 scripts/editorial.py --preferences mine.velprefs.json --role payoff --extra-seconds 0.6
+python3 scripts/editorial.py --preferences mine.velprefs.json --avoid velocity_ramp
+python3 scripts/run_pipeline.py --clips raw --story story.json --style field-test --preferences mine.velprefs.json --out-dir out/test --plan-only
+```
+
+To reject an actual effect, point to a shot that used one automatic effect. For example, if shot two used a push, run this command.
+
+```sh
+python3 scripts/editorial.py --preferences mine.velprefs.json --decisions out/test/edit_decisions.json --reject-shot 2
+python3 scripts/editorial.py --preferences mine.velprefs.json --undo
+```
+
+A rejection suppresses that automatic effect for that role on later runs using the same profile. The second command reverses the last preference. Duration changes apply only to flexible main-pipeline shots. For a role, the latest extra time replaces earlier values. The reference grid and explicit ranges stay fixed. Profiles contain rules only and stay local. Keep them outside the installation directory.
+
+
+## 0. Master pipeline (`run_pipeline.py`)
+
+The pipeline probes raw clips, extracts pacing/BPM from an optional reference video, selects an unused BPM-matched music bed from the persistent library (`--exclude-recent 3`), builds an optional 3D `.cube` LUT, exports editable 7-track `.otio`/`.fcpxml`/`.edl` timelines, renders an optional ProRes 4444 alpha editorial lower-third, masters a Rec.709 2-pass `-14.0 LUFS` (`<= -1.5 dBTP`) MP4, and runs `audit_master.py`, `mix_listen_qa.py`, and `compare_reference.py` into a unified `pipeline_report.md` when applicable.
 
 ```bash
 python3 scripts/run_pipeline.py \
@@ -51,7 +106,7 @@ python3 scripts/export_otio.py --input out/rough_cut_cutlist.json --out-dir out/
 
 ## 3. Transcript Rough-Cut & Paper Edit Builder (`rough_cut_paper_edit.py`)
 
-Ingests either a Whisper/WhisperX word-timestamp JSON (`--transcript`) or a raw video/audio clip (`--input`, using FFmpeg `silencedetect`), collapses repeated takes (`[RETAKE_CUT]`), trims dead air with natural J-cut/breath padding, and emits a Paper Edit Markdown, an OTIO-ready cut-list JSON, and a CMX 3600 `.edl`.
+Ingests either a Whisper/WhisperX word-timestamp JSON (`--transcript`) or a raw video/audio clip (`--input`, using FFmpeg `silencedetect`), reviews similar lines, applies conservative retake rules and trims gaps, and emits a Paper Edit Markdown, an OTIO-ready cut-list JSON, and a CMX 3600 `.edl`.
 
 ```bash
 python3 scripts/rough_cut_paper_edit.py \
@@ -107,7 +162,7 @@ python3 scripts/mix_listen_qa.py \
 
 ## 8. Reference vs Edit Visual & Pacing Comparator (`compare_reference.py`)
 
-Extracts N evenly spaced relative frames (10% to 90%) from a reference video and your edit, renders a labeled dark-mode side-by-side contact sheet JPEG (Left = REFERENCE, Right = EDIT), compares duration, resolution/fps, cuts/ASL, luma/contrast/saturation, and LUFS/True Peak/LRA, and runs an Originality Check (normalized cross-correlation + dHash) to verify techniques were remixed rather than copied.
+Extracts N evenly spaced relative frames (10% to 90%) from a reference video and your edit, renders a labeled dark-mode side-by-side contact sheet JPEG (Left = REFERENCE, Right = EDIT), compares duration, resolution/fps, cuts/ASL, luma/contrast/saturation, and LUFS/True Peak/LRA, and measures frame similarity using normalized cross-correlation and dHash. Review the footage to interpret the result.
 
 ```bash
 python3 scripts/compare_reference.py \
@@ -132,16 +187,16 @@ python3 scripts/asset_library.py stats
 
 ## 10. Studio Kinetic FX Engine (`kinetic_fx.py`)
 
-Renders smooth C2 S-curve velocity speed ramps with optical-flow slow motion and 180-degree shutter motion blur, beat-synced punch-zooms, damped impact camera shake with automatic overscale (zero black borders), warm highlights-only halation flash hits, and directional whip blur. Also available inside `run_pipeline.py` via `--fx` or a per-shot `"fx"` list.
+Renders smooth C2 S-curve velocity speed ramps with optical-flow slow motion and 180-degree shutter motion blur, beat-synced punch-zooms, damped impact camera shake with automatic overscale (zero black borders), warm highlights-only halation flash hits, and directional whip blur. Also available inside `run_pipeline.py` via `--fx`.
 
 ```bash
 python3 scripts/kinetic_fx.py --input clip.mp4 --output out/ramp.mp4 \
-  --fx velocity_ramp,punch_zoom --duration 1.5 --fps 24
+  --effect velocity_ramp,punch_zoom --duration 1.5 --fps 24
 ```
 
 ## 11. 1-Command Reference Style Recreation (`recreate_style.py`)
 
-Give it any reference video plus a folder of your own raw clips or photos. It extracts the reference pacing, beat map, motion energy, and color mood, scores every clip for sharpness, action peaks, and exposure, auto-crops baked-in letterbox or pillarbox bars (recorded as `crop` in `clip_intelligence.json`), and renders an original remix MP4 plus editable `.otio`, `.fcpxml`, and `.edl` timelines and a contact sheet. Zero pixels of the reference are copied.
+Give it any reference video plus a folder of your own raw clips or photos. It extracts the reference pacing, beat map, motion energy, and color mood, scores every clip for sharpness, action peaks, and exposure, auto-crops baked-in letterbox or pillarbox bars (recorded as `crop` in `clip_intelligence.json`), and renders your clips as an MP4 with editable `.otio`, `.fcpxml`, and `.edl` timelines and a contact sheet.
 
 ```bash
 python3 scripts/recreate_style.py --reference reference.mp4 --clips ./my_clips \

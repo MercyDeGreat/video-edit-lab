@@ -25,3 +25,9 @@ Desktop.ini
 *.wav
 renders/
 scratch/
+
+# Local editing profiles, Python caches and review renders
+__pycache__/
+*.pyc
+*.velprefs.json
+out/
