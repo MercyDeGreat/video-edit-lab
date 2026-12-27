@@ -22,7 +22,9 @@ Supply both source and transcript for a renderable, text-aware cut. Without a tr
 - `--retakes safe` drops an earlier line only for adjacent verbatim repeats of five or more words spoken by the same identified speaker within two seconds. It keeps digits, punctuation, case and non-Latin text intact. Unknown speakers, short responses and near matches stay in the edit.
 - `--retakes review` flags possible repeats and keeps them all. Use this for performances, intentional repetition or uncertain speaker labels. `--retakes off` skips comparisons.
 - Add `--keep-beat 4`, `--cut-beat 5` or `--hold-after 3=0.8` to the rough-cut command. Repeat those options for other source IDs. Holds stop at the next original line, even if that line was removed.
-- Inspect `review_ids`, the source decisions and yellow markers. English cues suggest roles for review and preserve a little source room after questions and reactions. They never trigger removal. Check ambiguous speech, overlaps and any deliberate repetition manually.
+- Inspect `review_ids`, the source decisions and yellow markers. English cues suggest roles for review and preserve a little source room after questions and reactions. They never trigger removal. Check ambiguous speech and deliberate repetition manually.
+- When speakers overlap on the same recording, the paper edit keeps the transcript rows and plays the shared audio once. Check `overlap_groups` and the yellow markers. Removing a transcript line cannot isolate one voice from a mixed recording. Use separate stems if a voice must be muted.
+- The timeline rounds cumulative boundaries to output frames. Twenty 0.48-second cuts at 24 fps produce 230 frames (9.583 seconds), the nearest whole frame to 9.6 seconds. The paper edit, OTIO, FCPXML and EDL use the same boundaries at the same frame rate.
 
 ## Story and timing
 
@@ -38,7 +40,7 @@ Supply both source and transcript for a renderable, text-aware cut. Without a tr
 
 Save this as `story.json` and run `python3 scripts/run_pipeline.py --clips raw --story story.json --style field-test --out-dir out/test --plan-only`. The [included color study](../examples/grade-study.json) works with the bundled footage. Each `clip` must be a unique filename or absolute path among the supplied clips. The array sets the order. Times are seconds. A reviewed sequence that exceeds `--max-duration` raises an error so the ending survives.
 
-Roles include `setup`, `tension`, `proof`, `payoff`, `reaction`, `dialogue`, `detail`, `action` and `shot`. The last three can receive an automatic accent. The others keep their native movement. Use actual dialogue boundaries for speech. The agent can suggest roles, but the script cannot infer a whole story from pixels.
+Roles include `setup`, `tension`, `proof`, `payoff`, `reaction`, `dialogue`, `detail`, `action` and `shot`. The last three can receive an automatic accent. The others keep their native movement. A `dialogue` shot without `seconds` plays from its chosen `in` point to the end of the source. Use `seconds` for a shorter excerpt. This takes priority over the style and any pacing preferences. The agent can suggest roles, but the script cannot infer a whole story from pixels.
 
 - `--fx auto` samples the chosen window at eight frames per second. A steady marked detail may get a small push. Sustained movement with enough spare frames may get a ramp. Unlabelled source audio in the main pipeline, possible hard cuts and adjacent accents favor a clean cut. There are no automatic flashes or shakes.
 - `--fx none` leaves kinetic effects off. Explicit names such as `--fx punch_zoom` override auto rules in the main pipeline. A manual velocity ramp changes picture timing, so avoid it on dialogue.
@@ -104,6 +106,8 @@ python3 scripts/export_otio.py --demo --out-dir out/nle_exports --formats otio,f
 python3 scripts/export_otio.py --input out/rough_cut_cutlist.json --out-dir out/nle_exports --formats otio,fcpxml,edl
 ```
 
+The exporter keeps source durations separate from sequence duration. It uses each clip's `source_duration_s` and stream flags when supplied, checks available local files with ffprobe and falls back to the furthest referenced source frame for offline media. Linked dialogue gets a separate audio lane without doubling sound from the picture track.
+
 ## 3. Transcript Rough-Cut & Paper Edit Builder (`rough_cut_paper_edit.py`)
 
 Ingests either a Whisper/WhisperX word-timestamp JSON (`--transcript`) or a raw video/audio clip (`--input`, using FFmpeg `silencedetect`), reviews similar lines, applies conservative retake rules and trims gaps, and emits a Paper Edit Markdown, an OTIO-ready cut-list JSON, and a CMX 3600 `.edl`.
@@ -150,6 +154,8 @@ python3 scripts/render_motion_alpha.py \
 ```
 
 ## 7. Final-Mix Speech Listen-Back & Loudness QA (`mix_listen_qa.py`)
+
+[EBU R 128 S1](https://tech.ebu.ch/files/live/sites/tech/files/shared/r/r128s1.pdf) explains why loudness range is unreliable on short clips. This project treats LRA as a warning below six seconds, when even two non-overlapping three-second windows are unavailable. Integrated loudness, peak and clipping checks still apply.
 
 Audits rendered video/audio mixes for EBU R128 broadcast loudness (LUFS, True Peak, LRA), speech-band (300 to 3400 Hz) vs rumble (<150 Hz) and harshness (>6000 Hz) balance, digital clipping, silence gaps, and runs a local `faster-whisper` listen-back pass to catch music/SFX masking dialogue and compute optional script WER.
 

@@ -153,6 +153,29 @@ class MediaTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             ed.verify_frames(output, [{"duration_s": duration + 1 / 24}], 24)
 
+    def test_fractional_duration_survives_audio_mux(self):
+        import run_pipeline
+        import export_otio
+        from xml.etree import ElementTree as ET
+
+        duration = 230 / 24
+        shots = [
+            {
+                "media_path": str(self.media),
+                "source_in_s": 0,
+                "duration_s": frames / 24,
+                "timeline_in_s": start / 24,
+                "has_audio": False,
+            }
+            for frames, start in [(120, 0), (110, 120)]
+        ]
+        master = self.root / "fractional.mp4"
+        run_pipeline.render_master(shots, duration, 192, 108, 24, None, None, 0, None, -14, master)
+        ed.verify_frames(master, shots, 24)
+        xml = ET.fromstring(export_otio.build_fcpxml({"fps": 24, "tracks": {"V1_A_ROLL": shots}}))
+        self.assertEqual(xml.find(".//asset").get("duration"), "5/1s")
+        self.assertEqual(xml.find(".//asset").get("hasAudio"), "0")
+
     def test_reference_single_shot_and_stills(self):
         import recreate_style as ref
 

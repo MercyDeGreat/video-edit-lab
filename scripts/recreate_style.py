@@ -1078,7 +1078,6 @@ def main() -> int:
             "-c:v", "copy",
             "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-ac", "2",
             "-movflags", "+faststart",
-            "-shortest",
             str(master_mp4),
         ], check=True)
 
@@ -1095,6 +1094,7 @@ def main() -> int:
                     {
                         "name": s["name"],
                         "media_path": s["media_path"],
+                        "source_duration_s": round(s["source_in_s"] + s["available_s"], 4),
                         "source_in_s": s["source_in_s"],
                         "duration_s": s["duration_s"],
                         "timeline_in_s": s["timeline_in_s"],

@@ -13,7 +13,7 @@ Product comparisons and visible proof. Use one short, left-aligned label on crea
 | reaction | 1.3 s |
 | detail | 1.5 s |
 | action | 1.4 s |
-| dialogue | 3.0 s |
+| dialogue | To the end of the take unless a duration is specified |
 | shot | 2.1 s |
 
 Use `--style field-test` with `scripts/run_pipeline.py`. Each role uses the times above when a story omits an exact length. A chosen source range or transcript takes precedence. Correct the timing to match the footage. A `--title` activates the card's typography and color treatment.

@@ -19,6 +19,28 @@ def read_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8-sig"))
 
 
+def frame_at(seconds, fps):
+    """Round an absolute boundary once, ignoring floating-point noise at half frames."""
+    return round(round(seconds * fps, 8))
+
+
+def speech_groups(intervals):
+    """Union overlapping ranges of a single recording. Keep the original speaker rows."""
+    start = end = None
+    rows = []
+    for left, right, row in intervals:
+        if rows and left >= end:
+            yield start, end, rows
+            rows = []
+        if not rows:
+            start, end = left, right
+        else:
+            end = max(end, right)
+        rows.append(row)
+    if rows:
+        yield start, end, rows
+
+
 def number(value, low=0, high=math.inf):
     if type(value) not in (int, float) or not math.isfinite(value) or not low <= value <= high:
         raise ValueError(f"Expected a finite number between {low} and {high}, got {value!r}")
@@ -284,16 +306,49 @@ def shot_requests(clips, story=None, cutlist=None):
         rows = spec.get("shots")
     else:
         source = read_json(cutlist)
-        rows = [
-            {
-                "clip": item["media_path"],
-                "role": item.get("role", "dialogue"),
-                "in": item["source_in_s"],
-                "seconds": item["duration_s"],
-                "why": f"Beat {item.get('beat', i)} from the reviewed rough cut.",
-            }
-            for i, item in enumerate(source["tracks"]["V1_A_ROLL"], 1)
-        ]
+        items = source["tracks"]["V1_A_ROLL"]
+        # Older paper edits emitted one media range per speaker. Coalesce those
+        # only for chronological, single-source paper edits. Preserve custom replays.
+        legacy = (
+            "decisions" in source
+            and all("beat" in x and "beats" not in x for x in items)
+            and len({x["media_path"] for x in items}) == 1
+            and all(a["source_in_s"] <= b["source_in_s"] for a, b in zip(items, items[1:]))
+        )
+        rows = []
+        if legacy:
+            groups = speech_groups(
+                (
+                    number(x["source_in_s"]),
+                    round(x["source_in_s"] + number(x["duration_s"]), 9),
+                    x,
+                )
+                for x in items
+            )
+            items = [
+                dict(
+                    group[0],
+                    duration_s=round(end - start, 9),
+                    beats=[x["beat"] for x in group],
+                )
+                for start, end, group in groups
+            ]
+        for i, item in enumerate(items, 1):
+            beats = item.get("beats", [item.get("beat", i)])
+            reason = (
+                f"Beat {beats[0]} from the reviewed rough cut."
+                if len(beats) == 1
+                else f"Overlapping beats {', '.join(map(str, beats))} share one source range."
+            )
+            rows.append(
+                {
+                    "clip": item["media_path"],
+                    "role": item.get("role", "dialogue"),
+                    "in": item["source_in_s"],
+                    "seconds": item["duration_s"],
+                    "why": reason,
+                }
+            )
     if not isinstance(rows, list) or not rows:
         raise ValueError("Supply a nonempty list of shots.")
     result = []
@@ -319,25 +374,27 @@ def plan_shots(clips, args, card, default_seconds):
     end_of_last_effect = -math.inf
     cap = math.floor(args.max_duration * fps + 1e-6) if args.max_duration is not None else None
     segments, cursor = [], 0
+    elapsed = 0.0
     for clip, row in requests:
         role = row["role"]
         source = number(row.get("in", 0))
         available = clip["duration_s"] - source
         fixed = "seconds" in row
-        if (
-            not fixed
-            and not args.story
-            and card.get("id") in {"editorial-talking-head", "podcast-vertical-clip"}
-        ):
-            seconds = available
-        elif fixed:
+        if fixed:
             seconds = number(row["seconds"], 1 / fps - 1e-5)
             if seconds > available + 1 / fps:
                 raise ValueError(f"{clip['name']}: requested range exceeds the source.")
+        elif role == "dialogue" or (
+            not args.story and card.get("id") in {"editorial-talking-head", "podcast-vertical-clip"}
+        ):
+            seconds = available
         else:
             seconds = policy.get("durations", {}).get(role, default_seconds)
             seconds += prefs["extra"].get(role, 0)
-        frames = min(round(seconds * fps), math.floor(available * fps + 1e-4))
+        # Quantize the running endpoint. Rounding every short shot separately
+        # adds a systematic timing error that can grow to seconds over a long cut.
+        elapsed = round(elapsed + min(seconds, available), 9)
+        frames = frame_at(elapsed, fps) - cursor
         if frames < 1:
             raise ValueError(f"{clip['name']}: no complete frames in the selected range.")
         if cap is not None and cursor + frames > cap:
@@ -353,6 +410,7 @@ def plan_shots(clips, args, card, default_seconds):
             "role": role,
             "selection_reason": row["why"],
             "source_in_s": source,
+            "source_duration_s": clip["duration_s"],
             "available_s": round(available, 6),
             "duration_s": round(frames / fps, 6),
             "timeline_in_s": round(cursor / fps, 6),

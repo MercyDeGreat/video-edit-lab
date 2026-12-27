@@ -21,7 +21,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -332,6 +331,11 @@ def evaluate_checks(
 
     if lra is None:
         add("Dynamic Range (LRA)", "WARN", "Could not measure LRA")
+    elif 0 < spectrum.get("duration_s", 0) < 6:
+        # LRA uses three-second short-term loudness windows (EBU R 128 S1).
+        # With fewer than two independent windows, keep the reading advisory.
+        add("Dynamic Range (LRA)", "WARN",
+            f"{lra:.2f} LU. Clip too short for two independent 3 s windows. Check the mix by ear.")
     elif 4.0 <= lra <= 12.0:
         add("Dynamic Range (LRA)", "PASS", f"{lra:.2f} LU (healthy 4.0 to 12.0 LU cinema/social window)")
     elif 3.0 <= lra < 4.0 or 12.0 < lra <= 15.0:

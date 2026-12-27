@@ -32,6 +32,11 @@ import unicodedata
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+if __package__:
+    from .editorial import frame_at, speech_groups
+else:
+    from editorial import frame_at, speech_groups
+
 
 # An omitted speaker is unknown. Never assume two unknown speakers are the same.
 UNKNOWN_SPEAKER = "unknown"
@@ -63,12 +68,14 @@ def probe_media(media_path: Path) -> Tuple[float, float, int, int]:
     fps, width, height = 24.0, 1920, 1080
     for s in data.get("streams", []):
         if s.get("codec_type") == "video":
+            if s.get("duration") not in (None, "N/A"):
+                duration = float(s["duration"])
             width = int(s.get("width", 1920))
             height = int(s.get("height", 1080))
             frac = s.get("avg_frame_rate", "24/1")
             if "/" in frac:
                 n, d = frac.split("/", 1)
-                if float(d) != 0:
+                if float(d) > 0 and float(n) > 0:
                     fps = float(n) / float(d)
             break
     return duration, round(fps, 4), width, height
@@ -326,51 +333,63 @@ def build_outputs(
     hook_beats: List[Dict[str, Any]] = []
     core_beats: List[Dict[str, Any]] = []
 
-    for idx, seg in enumerate(kept, start=1):
-        dur = seg["duration_s"]
-        tl_in = round(timeline_cursor, 4)
-        seg["timeline_in_s"] = tl_in
-        seg["timeline_out_s"] = round(tl_in + dur, 4)
-        if tl_in < 3.0:
-            hook_beats.append(seg)
-        else:
-            core_beats.append(seg)
-
-        if seg.get("review"):
-            markers.append({"name": "Check repetition", "time_s": tl_in, "color": "YELLOW",
-                            "comment": f"Kept beat {seg['id']}. Compare with beat {seg['review']['with']}."})
-        clip_name = f"Beat_{idx:02d}_{seg['speaker']}"
+    overlaps = []
+    grouped = speech_groups((s["start_s"], s["end_s"], s) for s in kept)
+    for idx, (start, end, group) in enumerate(grouped, start=1):
+        # The transcript may have two speakers talking at once. A single camera
+        # already recorded both of them, so play the shared samples just once.
+        dur = round(end - start, 9)
+        tl_in = timeline_cursor
+        timeline_cursor = round(timeline_cursor + dur, 9)
+        ids = [s["id"] for s in group]
+        for seg in group:
+            seg["timeline_in_s"] = round(tl_in + seg["start_s"] - start, 9)
+            seg["timeline_out_s"] = round(tl_in + seg["end_s"] - start, 9)
+            (hook_beats if seg["timeline_in_s"] < 3 else core_beats).append(seg)
+            if seg.get("review"):
+                markers.append({"name": "Check repetition", "time_s": seg["timeline_in_s"], "color": "YELLOW",
+                                "comment": f"Kept beat {seg['id']}. Compare with beat {seg['review']['with']}."})
+        first = group[0]
+        why = first["reason"]
+        if len(group) > 1:
+            why = f"Overlapping beats {', '.join(map(str, ids))} share one source range."
+            overlaps.append({"beats": ids, "start_s": start, "end_s": end})
+            markers.append({"name": "Overlapping speech", "time_s": group[1]["timeline_in_s"],
+                            "color": "YELLOW", "comment": why})
+        clip_name = f"Beat_{idx:02d}_{first['speaker']}"
+        media = {
+            "media_path": source_path,
+            "source_in_s": start,
+            "source_duration_s": raw_duration_s,
+            "duration_s": dur,
+            "timeline_in_s": tl_in,
+        }
         v1_clips.append({
+            **media,
             "name": clip_name,
-            "beat": seg["id"],
-            "role": seg.get("role", "dialogue"),
-            "hold_s": seg.get("hold_s", 0),
-            "why": seg["reason"],
-            "media_path": source_path,
-            "source_in_s": seg["start_s"],
-            "duration_s": dur,
-            "timeline_in_s": tl_in,
+            "beat": ids[0],
+            "beats": ids,
+            "role": first.get("role", "dialogue") if len(group) == 1 else "dialogue",
+            "hold_s": max(s.get("hold_s", 0) for s in group if s["end_s"] == end),
+            "why": why,
         })
-        a1_clips.append({
-            "name": f"VO_{clip_name}",
-            "media_path": source_path,
-            "source_in_s": seg["start_s"],
-            "duration_s": dur,
-            "timeline_in_s": tl_in,
-        })
+        a1_clips.append({**media, "name": f"VO_{clip_name}"})
 
-        src_in_f = int(round(seg["start_s"] * fps))
-        dur_f = max(1, int(round(dur * fps)))
-        rec_in_f = int(round(tl_in * fps))
+        src_in_f = frame_at(start, fps)
+        rec_in_f = frame_at(tl_in, fps)
+        rec_out_f = frame_at(timeline_cursor, fps)
+        dur_f = rec_out_f - rec_in_f
+        if dur_f < 1:
+            raise ValueError(f"Beat {ids[0]} is shorter than one output frame. Review its timestamps.")
         edl_lines.append(
             f"{idx:03d}  AROLL01  V     C        "
             f"{frames_to_smpte(src_in_f, fps, 0)} {frames_to_smpte(src_in_f + dur_f, fps, 0)} "
-            f"{frames_to_smpte(rec_in_f, fps, 1)} {frames_to_smpte(rec_in_f + dur_f, fps, 1)}"
+            f"{frames_to_smpte(rec_in_f, fps, 1)} {frames_to_smpte(rec_out_f, fps, 1)}"
         )
         edl_lines.append(f"* FROM CLIP NAME: {clip_name}")
-        edl_lines.append(f"* COMMENT: {seg['text'][:90]}")
+        for seg in group:
+            edl_lines.append(f"* COMMENT: {seg['text'][:90]}")
         edl_lines.append("")
-        timeline_cursor += dur
 
     kept_duration_s = round(timeline_cursor, 3)
     saved_s = round(max(0.0, raw_duration_s - kept_duration_s), 3) if raw_duration_s > 0 else 0.0
@@ -381,6 +400,7 @@ def build_outputs(
     plan_json = {
         "timeline_name": f"{Path(source_path).stem}_RoughCut",
         "decisions": segments,
+        "overlap_groups": overlaps,
         "review_ids": [s["id"] for s in kept if s.get("review")],
         "fps": fps,
         "width": width,
@@ -388,6 +408,7 @@ def build_outputs(
         "summary": {
             "raw_duration_s": round(raw_duration_s, 3),
             "kept_duration_s": kept_duration_s,
+            "kept_frames": frame_at(timeline_cursor, fps),
             "trimmed_s": saved_s,
             "kept_beats": len(kept),
             "pruned_retakes": retakes,
@@ -412,7 +433,7 @@ def build_outputs(
         f"- **Raw Runtime:** {raw_duration_s:.2f} s",
         f"- **Rough-Cut Runtime:** {kept_duration_s:.2f} s (trimmed {saved_s:.2f} s)",
         f"- **Kept Beats:** {len(kept)} | **Pruned Retakes:** {retakes} | **Manual Cuts:** {manual}",
-        f"- **Timebase:** {fps:.2f} fps ({width}x{height})",
+        f"- **Timebase:** {fps:.2f} fps ({width}x{height}), {frame_at(timeline_cursor, fps)} frames",
         "",
         "## Hook (0.00 s to 3.00 s)",
     ]
@@ -442,6 +463,12 @@ def build_outputs(
             ])
     if not plan_json["review_ids"]:
         md_lines.append("- No similar lines flagged.")
+    if overlaps:
+        md_lines.extend(["", "## Overlapping speech", ""])
+        for span in overlaps:
+            ids_text = ", ".join(map(str, span["beats"]))
+            md_lines.append(f"- Beats {ids_text} share {span['start_s']:.3f}s to {span['end_s']:.3f}s. "
+                            "Play the combined recording once. Check both voices at the join.")
     md_lines.extend(["", "## Source decisions", "", "| Beat | Role | Decision | Hold |", "|---|---|---|---|"])
     for b in segments:
         md_lines.append(f"| {b['id']} | {b.get('role','dialogue')} | {b['status']} | {b.get('hold_s',0):.2f}s |")
@@ -514,14 +541,16 @@ def main() -> int:
 
     if not segments:
         parser.error("No usable transcript segments.")
+    if not math.isfinite(fps) or fps <= 0:
+        parser.error("Choose a positive frame rate.")
     if args.input and any(s["end_s"] > raw_dur + 1 / fps for s in segments):
         parser.error("Transcript extends past the source media.")
     try:
         collapse_retakes(segments, mode=args.retakes, keep=args.keep_beat, cut=args.cut_beat)
         retain_pauses(segments, raw_dur, args.hold_after)
+        md_text, plan_json, edl_text = build_outputs(segments, source_path, fps, width, height, raw_dur)
     except ValueError as exc:
         parser.error(str(exc))
-    md_text, plan_json, edl_text = build_outputs(segments, source_path, fps, width, height, raw_dur)
 
     stem = Path(source_path).stem
     md_path = out_dir / f"{stem}_paper_edit.md"

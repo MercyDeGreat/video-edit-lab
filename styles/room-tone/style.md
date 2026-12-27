@@ -13,7 +13,7 @@ Quiet portraits and observed moments. Open on a small human movement. Keep the m
 | reaction | 3.2 s |
 | detail | 2.8 s |
 | action | 2.5 s |
-| dialogue | 4.0 s |
+| dialogue | To the end of the take unless a duration is specified |
 | shot | 3.6 s |
 
 Use `--style room-tone` with `scripts/run_pipeline.py`. Each role uses the times above when a story omits an exact length. A chosen source range or transcript takes precedence. Correct the timing to match the footage. A `--title` activates the card's typography and color treatment.

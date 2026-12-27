@@ -17,7 +17,7 @@ Work from the directory containing `skills/`, `styles/` and `scripts/`. If only 
 
 ## Plan and render
 
-A story file names clips from the supplied input. Times are in seconds. Verify both the start and the end of each range against the source.
+A story file names clips from the supplied input. Times are in seconds. A `dialogue` shot runs to the source end unless you specify `seconds`. Verify both the start and the end of each range against the source.
 
 ```json
 {"shots": [

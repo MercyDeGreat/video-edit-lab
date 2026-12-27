@@ -248,8 +248,11 @@ def evaluate_checks(
             add("True Peak Ceiling", "FAIL", f"{tp:.2f} dBTP exceeds ceiling {max_tp:.1f} dBTP")
 
         if lra is not None:
-            lra_status = "PASS" if 4.0 <= lra <= 12.0 else "WARN"
-            add("Dynamic Range (LRA)", lra_status, f"LRA={lra:.2f} LU")
+            if 0 < meta.get("duration_s", 0) < 6:
+                add("Dynamic Range (LRA)", "WARN", f"LRA={lra:.2f} LU. Too short for two independent 3 s windows.")
+            else:
+                lra_status = "PASS" if 4.0 <= lra <= 12.0 else "WARN"
+                add("Dynamic Range (LRA)", lra_status, f"LRA={lra:.2f} LU")
     else:
         add("Audio Stream", "WARN", "No audio stream present")
 

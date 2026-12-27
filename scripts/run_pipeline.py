@@ -590,7 +590,8 @@ def render_master(
             str(master_audio),
         ], check=True)
 
-        # 4. Mux final broadcast-ready master MP4
+        # Both tracks are already trimmed. AAC timestamps can round down by a
+        # fraction of a millisecond. Truncating to that track loses final B-frames.
         out_master.parent.mkdir(parents=True, exist_ok=True)
         run_cmd([
             "ffmpeg", "-hide_banner", "-y",
@@ -599,7 +600,6 @@ def render_master(
             "-map", "0:v:0", "-map", "1:a:0",
             "-c:v", "copy", "-c:a", "copy",
             "-movflags", "+faststart",
-            "-shortest",
             str(out_master),
         ], check=True)
 
@@ -847,7 +847,7 @@ def main() -> int:
         ], check=True)
         artifacts["lut_cube"] = str(lut_path)
 
-    fields = ("name", "media_path", "source_in_s", "duration_s", "timeline_in_s")
+    fields = ("name", "media_path", "source_in_s", "duration_s", "timeline_in_s", "source_duration_s", "has_audio")
     v1_clips = [{k: s[k] for k in fields} for s in segments]
     a1_clips = [dict(s, name="Audio_" + s["name"]) for s, shot in zip(v1_clips, segments) if shot["has_audio"]]
     markers = [
@@ -872,6 +872,8 @@ def main() -> int:
             "name": "Editorial_Lower_Third_Alpha",
             "media_path": str(lower_third_path),
             "source_in_s": 0.0,
+            "source_duration_s": lower_third_dur_s,
+            "has_audio": False,
             "duration_s": lower_third_dur_s,
             "timeline_in_s": lower_third_start_s,
         })
