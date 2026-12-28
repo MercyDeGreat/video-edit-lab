@@ -756,7 +756,7 @@ def master_audio_mix(
     if len(mix_labels) > 1:
         filters.append(
             f"{''.join(mix_labels)}amix=inputs={len(mix_labels)}:duration=first:dropout_transition=0:normalize=0,"
-            f"alimiter=limit=0.95:attack=5:release=50[aout]"
+            f"alimiter=limit=0.95:attack=5:release=50:latency=1[aout]"
         )
     else:
         filters.append("[m0]acopy[aout]")

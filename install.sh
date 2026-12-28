@@ -128,16 +128,7 @@ verify_repo_sources() {
 
 install_to_target() {
   local dest="$1"
-  mkdir -p "${dest}"
-
-  # Clean only Video Edit Lab managed entries inside dest (never touch unrelated parent/sibling files)
-  rm -rf "${dest}/SKILL.md" "${dest}/skills" "${dest}/styles" "${dest}/scripts"
-
-  # Install the entry point in the named skill directory. Keep repo discovery nested.
-  cp "${SCRIPT_DIR}/skills/video-edit-lab/SKILL.md" "${dest}/SKILL.md"
-  cp -R "${SCRIPT_DIR}/skills" "${dest}/skills"
-  cp -R "${SCRIPT_DIR}/styles" "${dest}/styles"
-  cp -R "${SCRIPT_DIR}/scripts" "${dest}/scripts"
+  "$PYTHON" "${SCRIPT_DIR}/install_files.py" install "$dest"
 
   local skill_count style_count script_count
   skill_count="$(find "${dest}/skills" -mindepth 2 -maxdepth 2 -name "SKILL.md" | wc -l | tr -d ' ')"
@@ -155,13 +146,15 @@ uninstall_from_target() {
     return
   fi
 
-  # Safety check: only remove Video Edit Lab managed files, then rmdir if empty
-  rm -rf "${dest}/SKILL.md" "${dest}/skills" "${dest}/styles" "${dest}/scripts"
-  if [[ -z "$(ls -A "${dest}")" ]]; then
-    rmdir "${dest}"
-  fi
+  "$PYTHON" "${SCRIPT_DIR}/install_files.py" uninstall "$dest"
   echo "[OK] Uninstalled Video Edit Lab from ${dest}"
 }
+
+PYTHON="$(command -v python3 || command -v python || true)"
+if [[ -z "$PYTHON" ]]; then
+  echo "Install Python 3.10 or newer first." >&2
+  exit 1
+fi
 
 if [[ "${MODE}" == "install" ]]; then
   verify_repo_sources

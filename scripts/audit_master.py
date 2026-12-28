@@ -59,7 +59,8 @@ def probe_master(input_path: Path) -> Dict[str, Any]:
     avg_fps = parse_fraction(v.get("avg_frame_rate", "0/1"))
     is_cfr = abs(r_fps - avg_fps) <= 0.15 if (r_fps > 0 and avg_fps > 0) else True
     return {
-        "duration_s": round(float(data.get("format", {}).get("duration", 0.0) or 0.0), 4),
+        "duration_s": round(float(v.get("duration") if v.get("duration") not in (None, "N/A", "")
+                                  else data.get("format", {}).get("duration") or 0.0), 6),
         "width": int(v.get("width", 0)),
         "height": int(v.get("height", 0)),
         "codec": v.get("codec_name"),
@@ -76,10 +77,12 @@ def probe_master(input_path: Path) -> Dict[str, Any]:
 def detect_black_and_freeze(input_path: Path) -> Tuple[List[Dict[str, float]], List[Dict[str, float]]]:
     cmd = [
         "ffmpeg", "-hide_banner", "-i", str(input_path),
-        "-vf", "blackdetect=d=0.12:pix_th=0.05,freezedetect=n=-60dB:d=1.5",
+        "-an", "-vf", "blackdetect=d=0.12:pix_th=0.05,freezedetect=n=-60dB:d=1.5",
         "-f", "null", "-",
     ]
-    _, _, err = run_cmd(cmd)
+    rc, _, err = run_cmd(cmd)
+    if rc:
+        raise RuntimeError(f"Cannot inspect video frames: {err[-400:]}")
     blacks: List[Dict[str, float]] = []
     for m in re.finditer(r"black_start:([0-9.]+)\s+black_end:([0-9.]+)\s+black_duration:([0-9.]+)", err):
         blacks.append({"start_s": float(m.group(1)), "end_s": float(m.group(2)), "duration_s": float(m.group(3))})
@@ -90,23 +93,26 @@ def detect_black_and_freeze(input_path: Path) -> Tuple[List[Dict[str, float]], L
         ms = re.search(r"freeze_start:\s*([0-9.]+)", line)
         if ms:
             cur_start = float(ms.group(1))
-        me = re.search(r"freeze_end:\s*([0-9.]+)\s+freeze_duration:\s*([0-9.]+)", line)
-        if me:
-            freezes.append({
-                "start_s": cur_start if cur_start is not None else 0.0,
-                "end_s": float(me.group(1)),
-                "duration_s": float(me.group(2)),
-            })
+        me = re.search(r"freeze_end:\s*([0-9.]+)", line)
+        if me and cur_start is not None:
+            end = float(me.group(1))
+            freezes.append({"start_s": cur_start, "end_s": end, "duration_s": round(end-cur_start, 6)})
             cur_start = None
+    # FFmpeg emits no freeze_end when the final image lasts to EOF.
+    if cur_start is not None:
+        end = probe_master(input_path)["duration_s"]
+        freezes.append({"start_s": cur_start, "end_s": end, "duration_s": round(end-cur_start, 6)})
     return blacks, freezes
 
 
 def measure_ebur128(input_path: Path) -> Dict[str, Optional[float]]:
     cmd = [
         "ffmpeg", "-hide_banner", "-nostats", "-i", str(input_path),
-        "-af", "ebur128=peak=true", "-f", "null", "-",
+        "-vn", "-af", "ebur128=peak=true", "-f", "null", "-",
     ]
-    _, _, err = run_cmd(cmd)
+    rc, _, err = run_cmd(cmd)
+    if rc:
+        raise RuntimeError(f"Cannot measure audio: {err[-400:]}")
     idx = err.rfind("Summary:")
     summary = err[idx:] if idx != -1 else err
 
@@ -195,6 +201,7 @@ def evaluate_checks(
     target_lufs: float,
     lufs_tol: float,
     max_tp: float,
+    expect_silence: bool = False,
 ) -> Tuple[str, List[Dict[str, str]]]:
     checks: List[Dict[str, str]] = []
 
@@ -229,7 +236,12 @@ def evaluate_checks(
         f"{len(freezes)} freeze segment(s) detected (>=1.5s)",
     )
 
-    if meta["has_audio"]:
+    if expect_silence:
+        if meta["has_audio"] and loud.get("integrated_lufs") == -70 and loud.get("true_peak_dbtp") is None:
+            add("Audio Stream", "WARN", "No audio sources supplied. Confirm this silent export is intentional.")
+        else:
+            add("Audio Stream", "FAIL", "Expected a silent track but could not verify silence.")
+    elif meta["has_audio"]:
         lufs = loud.get("integrated_lufs")
         tp = loud.get("true_peak_dbtp")
         lra = loud.get("lra_lu")
@@ -264,6 +276,7 @@ def evaluate_checks(
 def main() -> int:
     parser = argparse.ArgumentParser(description="Automated Post-Render QC Gate for rendered video masters.")
     parser.add_argument("--input", required=True, help="Path to rendered master MP4/MOV")
+    parser.add_argument("--expect-silence", action="store_true", help="Verify an intentionally silent track")
     parser.add_argument("--sheet", help="Optional path to output 12-frame QA contact sheet JPG")
     parser.add_argument("--json", dest="out_json", help="Optional path to output audit JSON")
     parser.add_argument("--target-lufs", type=float, default=-14.0, help="Target Integrated LUFS (default: -14.0)")
@@ -283,7 +296,8 @@ def main() -> int:
     meta = probe_master(input_path)
     blacks, freezes = detect_black_and_freeze(input_path)
     loud = measure_ebur128(input_path) if meta["has_audio"] else {"integrated_lufs": None, "true_peak_dbtp": None, "lra_lu": None}
-    overall, checks = evaluate_checks(meta, blacks, freezes, loud, args.target_lufs, args.lufs_tol, args.max_tp)
+    overall, checks = evaluate_checks(meta, blacks, freezes, loud, args.target_lufs, args.lufs_tol, args.max_tp,
+                                      expect_silence=args.expect_silence)
 
     if args.sheet:
         generate_contact_sheet(input_path, meta["duration_s"], meta["width"], meta["height"], Path(args.sheet))

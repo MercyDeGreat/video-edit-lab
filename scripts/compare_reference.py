@@ -246,7 +246,7 @@ def render_markdown(report: Dict[str, Any]) -> str:
     o = report["originality"]
     bt = chr(96)
     lines = [
-        f"# Reference vs Edit Comparison",
+        "# Reference vs Edit Comparison",
         "",
         f"- **Reference:** {bt}{r['meta']['file']}{bt}",
         f"- **Edit:** {bt}{e['meta']['file']}{bt}",

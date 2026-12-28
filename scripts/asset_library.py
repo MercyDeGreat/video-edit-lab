@@ -19,7 +19,7 @@ import sys
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 
 DEFAULT_DB_PATH = Path.home() / ".video-edit-lab" / "library.json"
