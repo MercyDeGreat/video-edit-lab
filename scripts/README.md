@@ -1,5 +1,7 @@
 # Video Edit Lab command line
 
+Use `run_pipeline.py --no-music` with your usual input and output arguments to skip automatic music selection. With no source audio or music the pipeline verifies silence and requests review. The transcript-free rough cut requires an audio track with detectable activity.
+
 ## Setup
 
 Requires Python 3.10+ and `ffmpeg` / `ffprobe` on `PATH`.
@@ -20,7 +22,8 @@ python3 scripts/run_pipeline.py --clips review.mp4 --cutlist out/paper/review_cu
 Supply both source and transcript for a renderable, text-aware cut. Without a transcript the rough cut uses detected sound levels only. Without a media file the transcript produces a paper edit for review. The main pipeline takes the ordered V1 ranges and linked source sound, with timing rounded to frames. It does not import arbitrary effects, gaps or extra tracks from an NLE. Pass the original source in `--clips`.
 
 - The default `--retakes review` flags possible repeats and keeps both takes. The first sample can be the control in a microphone test. Check the two source times before choosing a cut. The review note follows the cut list into the shot report and timeline markers. `--retakes off` skips comparison.
-- Opt into `--retakes safe` to remove earlier takes of adjacent verbatim repeats of at least five words from the same identified speaker, zero to two seconds apart. A few English demonstration cues block removal. This mode can still lose deliberate emphasis. Use review mode when in doubt.
+- `--retakes safe` can trim an unfinished phrase when the same speaker immediately restarts and extends it. Complete repeats stay for review unless confirmed. For example, add `"retake_of": 4` to beat 5 to confirm it repeats beat 4. Speaker, timing and intent checks still apply. Use `--cut-beat 4` for a manual cut.
+
 - For a segmented transcript you can add `"intent": "comparison"`, `"emphasis"`, `"reaction"` or `"punchline"` to either line. The pair stays together even in automatic mode unless the editor explicitly cuts it. Comparison and emphasis can hold up to 0.4 seconds of the following pause. A punchline keeps up to 0.65 seconds of the pause just before it. Use `--hold-after` to override these defaults.
 - Add `--keep-beat 4`, `--cut-beat 5` or `--hold-after 3=0.8` to the rough-cut command. Repeat those options for other source IDs. Holds stop at the next original line, even if that line was removed.
 - Inspect `review_ids`, the source decisions and yellow markers. English cues suggest roles for review and preserve a little source room after questions and reactions. They never trigger removal. Check ambiguous speech and deliberate repetition manually.

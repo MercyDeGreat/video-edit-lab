@@ -563,17 +563,19 @@ def render_master(
         stats = parse_loudnorm_json(p1_err)
 
         master_audio = tmp_dir / "master_audio.m4a"
-        if stats and stats.get("input_i") not in (None, "-inf"):
+        if mix_mode == "silent_track":
+            ln_filter = "anull"
+        elif stats and stats.get("input_i") not in (None, "-inf"):
             ln_filter = (
                 f"loudnorm=I={target_lufs:.1f}:TP={tp_target:.1f}:LRA={lra_target:.1f}:"
                 f"measured_I={stats['input_i']}:measured_LRA={stats['input_lra']}:"
                 f"measured_TP={stats['input_tp']}:measured_thresh={stats['input_thresh']}:"
                 f"offset={stats['target_offset']}:linear=true,"
-                f"alimiter=limit=-2.2dB:level=false:attack=5:release=50,"
+                f"alimiter=limit=-2.2dB:level=false:attack=5:release=50:latency=1,"
                 f"aresample=48000"
             )
         else:
-            ln_filter = f"loudnorm=I={target_lufs:.1f}:TP={tp_target:.1f}:LRA={lra_target:.1f},alimiter=limit=-2.2dB:level=false:attack=5:release=50,aresample=48000"
+            ln_filter = f"loudnorm=I={target_lufs:.1f}:TP={tp_target:.1f}:LRA={lra_target:.1f},alimiter=limit=-2.2dB:level=false:attack=5:release=50:latency=1,aresample=48000"
 
         run_cmd([
             "ffmpeg", "-hide_banner", "-y",
@@ -603,6 +605,26 @@ def render_master(
         }
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
+def run_quality_check(cmd, report_path, verdict_key):
+    """A failed subprocess must never borrow a passing report from an earlier render."""
+    with tempfile.TemporaryDirectory(dir=report_path.parent) as temp:
+        fresh = Path(temp) / report_path.name
+        rc, _, err = run_cmd([*cmd, "--json", str(fresh)])
+        try:
+            result = json.loads(fresh.read_text(encoding="utf-8"))
+            if not isinstance(result, dict) or result.get(verdict_key) not in ("PASS", "WARN", "FAIL"):
+                raise ValueError("Missing verdict")
+            if rc and result[verdict_key] != "FAIL":
+                raise ValueError("Check exited unsuccessfully")
+        except (ValueError, OSError) as exc:
+            rc = 1
+            result = {verdict_key: "FAIL", "checks": [{"check": "QA execution", "status": "FAIL",
+                      "detail": err.strip()[-500:] or str(exc)}]}
+            fresh.write_text(json.dumps(result, indent=2), encoding="utf-8")
+        fresh.replace(report_path)
+    return rc, result
 
 
 def write_audit_markdown(audit_json: Dict[str, Any], out_md: Path) -> None:
@@ -681,7 +703,9 @@ def main() -> int:
     parser.add_argument("--out-dir", required=True, help="Output folder for all project deliverables")
     parser.add_argument("--project", help="Project name (default: derived from --out-dir basename)")
     parser.add_argument("--reference", help="Optional reference video for style extraction and final comparison")
-    parser.add_argument("--music", help="Optional explicit music audio file")
+    soundtrack = parser.add_mutually_exclusive_group()
+    soundtrack.add_argument("--music", help="Optional explicit music audio file")
+    soundtrack.add_argument("--no-music", action="store_true", help="Leave source sound alone even if the library has music")
     parser.add_argument("--sound-catalog", help="Optional JSON sound catalog to auto-import into --library-db if empty")
     parser.add_argument("--library-db", default=str(DEFAULT_LIBRARY_DB), help=f"Path to asset library DB (default: {DEFAULT_LIBRARY_DB})")
     parser.add_argument("--lut-preset", default="none", choices=VALID_LUTS, help="Optional 3D .cube LUT preset via build_lut.py (default: none)")
@@ -831,7 +855,7 @@ def main() -> int:
             return 1
         music_path = mp
         music_label = f"Explicit: {mp.name}"
-    elif len(db_data.get("sounds", [])) > 0:
+    elif not args.no_music and len(db_data.get("sounds", [])) > 0:
         picked = select_music_from_library(scripts_dir, db_path, target_bpm, project)
         if picked:
             music_path = Path(picked["path"]).resolve()
@@ -1011,15 +1035,15 @@ def main() -> int:
     audit_json_path = out_dir / "06_audit_master.json"
     audit_md_path = out_dir / "06_audit_master.md"
     audit_sheet_path = out_dir / "06_audit_contact_sheet.jpg"
-    audit_rc, _, _ = run_cmd([
+    silence_options = ["--expect-silence"] if render_info["mix_mode"] == "silent_track" else []
+    audit_rc, audit_data = run_quality_check([
         sys.executable, str(scripts_dir / "audit_master.py"),
         "--input", str(master_path),
         "--sheet", str(audit_sheet_path),
-        "--json", str(audit_json_path),
+        *silence_options,
         "--target-lufs", f"{args.target_lufs:.1f}",
         "--max-tp", "-1.5",
-    ])
-    audit_data = json.loads(audit_json_path.read_text(encoding="utf-8")) if audit_json_path.exists() else {"overall": "FAIL"}
+    ], audit_json_path, "overall")
     write_audit_markdown(audit_data, audit_md_path)
     artifacts["audit_master_json"] = str(audit_json_path)
     artifacts["audit_master_md"] = str(audit_md_path)
@@ -1032,13 +1056,13 @@ def main() -> int:
         str(master_path),
         "--target-lufs", f"{args.target_lufs:.1f}",
         "--max-tp", "-1.5",
-        "--json", str(mix_json_path),
         "--md", str(mix_md_path),
     ]
     if args.no_whisper:
         mix_cmd.append("--no-whisper")
-    mix_rc, _, _ = run_cmd(mix_cmd)
-    mix_data = json.loads(mix_json_path.read_text(encoding="utf-8")) if mix_json_path.exists() else {"verdict": "FAIL"}
+    mix_rc, mix_data = run_quality_check(mix_cmd + silence_options, mix_json_path, "verdict")
+    if "loudness" not in mix_data:
+        mix_md_path.write_text("# Mix check failed\n\nSee 06_mix_listen_qa.json for details.\n", encoding="utf-8")
     artifacts["mix_listen_qa_json"] = str(mix_json_path)
     artifacts["mix_listen_qa_md"] = str(mix_md_path)
 

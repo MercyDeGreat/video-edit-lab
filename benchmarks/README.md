@@ -12,7 +12,8 @@ The [nine-line example](fixtures/mic-comparison.json) has different prices, two 
 |---|---:|---:|---:|
 | v1.0.0 at `41d6938` | 5 of 8 | 3 | 1 of 1 |
 | Current default | 8 of 8 | 0 | 0 of 1 |
-| Optional `--retakes safe` | 8 of 8 | 0 | 1 of 1 |
+| Optional `--retakes safe` | 8 of 8 | 0 | 0 of 1 (flagged)
+| With `"retake_of": 4` on beat 5 in safe mode | 8 of 8 | 0 | 1 of 1 |
 | After confirming `--cut-beat 4` | 8 of 8 | 0 | 1 of 1 |
 
 Use `--checkout path/to/older/checkout` to score an older default against the original nine-line target, which expects removal of beat 4. Run `python3 -m unittest discover -s tests -v` for the wider suite.
@@ -25,10 +26,10 @@ Run `python3 benchmarks/compare_retakes.py`. The [12 pairs](fixtures/retake-pair
 |---|---:|---:|
 | Video Edit Lab default deletions | 0 | 0 |
 | Video Edit Lab review prompts | 4 | 7 |
-| Video Edit Lab optional exact-repeat deletions | 2 | 1 |
+| Video Edit Lab optional cleanup | 2 | 0 |
 | MakeMyClip repeated-phrase proposals | 4 | 6 |
 
-A review prompt asks for a decision. An automatic cut changes the result. In this set optional cleanup misses two incomplete starts and drops one deliberate repetition. Keep review mode on for performances. No row measures the quality of a finished video.
+A review prompt asks for a decision. An automatic cut changes the result. In this set optional cleanup trims both incomplete starts and leaves two complete retakes for confirmation. Keep review mode on for performances. No row measures the quality of a finished video.
 
 The external check ran only the [MakeMyClip findRetakes function and its normalization helper](https://github.com/MakeMyClip/editor/blob/24392f8c73b486853c0481833d64b6d2160258fb/src/timeline/transcript.ts) at commit `24392f8` in isolation on Node 24. It receives words without speaker labels. The adapter splits each line at spaces and spreads its words evenly over 2.2 seconds. A match counts only when the proposed range covers exactly the first line. The check leaves out transcription, any agent review and rendering.
 

@@ -39,6 +39,8 @@ For the 32 playbooks and router from the default branch, run `npx skills add Mer
 ./install.sh --claude
 ```
 
+Keep `install_files.py` beside the installer. Updates and uninstall use file checksums to preserve local changes. When upgrading an older installation without a manifest, the installer saves differing files in a ZIP beside the destination and prints its path.
+
 Use `--cursor` or `--codex` for those editors. On Windows, run the installer in Git Bash or WSL. The Python commands also work directly in the checkout.
 
 > Cut my microphone test down to the question, both price points, the outdoor samples and my verdict. Keep the pause before my reaction. Show me the shot list and explain every proposed removal before rendering.

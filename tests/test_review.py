@@ -79,6 +79,7 @@ class RepeatedDelivery(unittest.TestCase):
 
     def test_recomputing_review_restores_a_previously_auto_cut_beat(self):
         rows = rough.load_transcript_segments(evaluate.FIXTURE)
+        rows[4]["retake_of"] = 4
         rough.collapse_retakes(rows, mode="safe")
         self.assertEqual(rows[3]["status"], "RETAKE_CUT")
         rough.collapse_retakes(rows)

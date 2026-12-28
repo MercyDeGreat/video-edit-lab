@@ -79,6 +79,10 @@ def probe_media(media_path: Path) -> Tuple[float, float, int, int]:
                 duration = float(s["duration"])
             width = int(s.get("width", 1920))
             height = int(s.get("height", 1080))
+            rotation = next((item["rotation"] for item in s.get("side_data_list", []) if "rotation" in item),
+                            s.get("tags", {}).get("rotate", 0))
+            if round(float(rotation)) % 180 == 90:
+                width, height = height, width
             frac = s.get("avg_frame_rate", "24/1")
             if "/" in frac:
                 n, d = frac.split("/", 1)
@@ -96,13 +100,13 @@ def detect_speech_via_silencedetect(
     pad_s: float = 0.08,
 ) -> List[Dict[str, Any]]:
     cmd = [
-        "ffmpeg", "-hide_banner", "-i", str(media_path),
-        "-af", f"silencedetect=noise={noise_db}dB:d={min_silence_s}",
+        "ffmpeg", "-nostdin", "-hide_banner", "-i", str(media_path), "-map", "0:a:0", "-vn",
+        "-af", f"silencedetect=noise={noise_db}dB:d={min(min_silence_s, duration_s)}",
         "-f", "null", "-",
     ]
     rc, _, err = run_cmd(cmd)
     if rc:
-        raise RuntimeError(f"Audio detection failed: {err[-400:]}")
+        raise ValueError(f"Cannot analyze source audio. Supply an audio track or transcript. {err[-300:]}")
     silences: List[Tuple[float, float]] = []
     cur_start: Optional[float] = None
     for line in err.splitlines():
@@ -127,7 +131,7 @@ def detect_speech_via_silencedetect(
     if duration_s - cursor >= 0.15:
         raw_speech.append((cursor, duration_s))
 
-    if not raw_speech and duration_s > 0:
+    if not silences and not raw_speech and duration_s > 0:
         raw_speech = [(0.0, duration_s)]
 
     # Apply breath/J-cut padding and merge overlaps
@@ -159,14 +163,19 @@ def load_transcript_segments(transcript_path: Path, max_gap_s: float = 0.65) -> 
     data = json.loads(transcript_path.read_text(encoding="utf-8"))
     raw_segments: List[Dict[str, Any]] = []
 
-    if isinstance(data, dict) and "segments" in data:
+    if isinstance(data, dict) and isinstance(data.get("segments"), list):
         for idx, seg in enumerate(data["segments"], start=1):
-            txt = str(seg.get("text", "")).strip()
+            if not isinstance(seg, dict) or not isinstance(seg.get("text"), str):
+                raise ValueError(f"Expected segment text at beat {idx}.")
+            txt = seg["text"].strip()
             if not txt:
                 continue
             intent = seg.get("intent")
             if intent is not None and (not isinstance(intent, str) or intent not in INTENT_ROLES):
                 raise ValueError(f"Unknown intent at beat {idx}. Choose from {', '.join(INTENT_ROLES)}.")
+            if "retake_of" in seg and (type(seg["retake_of"]) is not int or not raw_segments
+                                       or seg["retake_of"] != raw_segments[-1]["id"]):
+                raise ValueError(f"retake_of at beat {idx} must reference the preceding source beat.")
             raw_segments.append({
                 "id": idx,
                 "start_s": round(float(seg.get("start", 0.0)), 3),
@@ -174,16 +183,23 @@ def load_transcript_segments(transcript_path: Path, max_gap_s: float = 0.65) -> 
                 "speaker": speaker_id(seg.get("speaker")),
                 "text": txt,
                 **({"intent": intent} if intent else {}),
+                **({"retake_of": seg["retake_of"]} if "retake_of" in seg else {}),
             })
     elif isinstance(data, list):
         # Word-level list: group into phrase segments by pause gap or sentence punctuation
         buf: List[Dict[str, Any]] = []
-        for w in data:
-            word_txt = str(w.get("word", w.get("text", ""))).strip()
+        previous_start = -1.0
+        for position, w in enumerate(data, 1):
+            if not isinstance(w, dict) or not isinstance(w.get("word", w.get("text")), str):
+                raise ValueError(f"Expected text at word {position}.")
+            word_txt = w.get("word", w.get("text")).strip()
             if not word_txt:
                 continue
-            w_start = float(w.get("start", 0.0))
-            w_end = float(w.get("end", w_start + 0.1))
+            w_start = float(w.get("start", math.nan))
+            w_end = float(w.get("end", math.nan))
+            if not (math.isfinite(w_end) and 0 <= w_start < w_end and previous_start <= w_start):
+                raise ValueError(f"Invalid or out-of-order timestamp at word {position}.")
+            previous_start = w_start
             if buf and (
                 (w_start - buf[-1]["end"]) > max_gap_s
                 or buf[-1]["word"].endswith((".", "?", "!"))
@@ -192,7 +208,7 @@ def load_transcript_segments(transcript_path: Path, max_gap_s: float = 0.65) -> 
                 raw_segments.append({
                     "id": len(raw_segments) + 1,
                     "start_s": round(buf[0]["start"], 3),
-                    "end_s": round(buf[-1]["end"], 3),
+                    "end_s": round(max(item["end"] for item in buf), 3),
                     "speaker": buf[0]["speaker"],
                     "text": " ".join(item["word"] for item in buf),
                 })
@@ -202,7 +218,7 @@ def load_transcript_segments(transcript_path: Path, max_gap_s: float = 0.65) -> 
             raw_segments.append({
                 "id": len(raw_segments) + 1,
                 "start_s": round(buf[0]["start"], 3),
-                "end_s": round(buf[-1]["end"], 3),
+                "end_s": round(max(item["end"] for item in buf), 3),
                 "speaker": buf[0]["speaker"],
                 "text": " ".join(item["word"] for item in buf),
             })
@@ -276,12 +292,22 @@ def collapse_retakes(segments: List[Dict[str, Any]], similarity_threshold: float
             same = first == second
             speaker = speaker_id(seg.get("speaker"))
             intent = seg.get("intent") or other.get("intent")
-            demo = same and DEMONSTRATION.search(first)
-            if (mode == "safe" and same and len(first.split()) >= 5 and j == i + 1
-                    and not intent and not demo and other["id"] not in cut
+            demo = DEMONSTRATION.search(first) or DEMONSTRATION.search(second)
+            # An exact repeat alone cannot distinguish a second take from emphasis.
+            confirmed = same and other.get("retake_of") == seg["id"]
+            # Only trim an unfinished, immediately restarted phrase, never a
+            # complete line, number, or changed word. Keep the longer delivery.
+            restart = (0 <= gap <= 1 and 4 <= len(first.split()) <= 8
+                       and first[-1:].isalpha() and second.startswith(first + " ")
+                       and len(second.split()) >= len(first.split()) + 2
+                       and not re.search(r"\d|[.!?…。！？]", first)
+                       and seg["role"] == "dialogue" and other["role"] == "dialogue")
+            if (mode == "safe" and (confirmed or restart) and j == i + 1
+                    and not intent and not demo and other["status"] == "KEEP"
                     and speaker != UNKNOWN_SPEAKER and speaker == speaker_id(other.get("speaker"))
                     and 0 <= gap <= 2.0):
-                seg.update(status="RETAKE_CUT", reason=f"verbatim repeat by {speaker} at beat {other['id']}")
+                kind = "confirmed repeat" if confirmed else "unfinished restart"
+                seg.update(status="RETAKE_CUT", reason=f"{kind} by {speaker} at beat {other['id']}")
                 break
             if other["status"] != "KEEP":
                 continue
@@ -525,7 +551,7 @@ def main() -> int:
     parser.add_argument("--min-silence", type=float, default=0.35, help="Minimum silence duration to cut in seconds (default: 0.35)")
     parser.add_argument("--pad-ms", type=float, default=80.0, help="Breath / J-cut pad in ms around speech (default: 80)")
     parser.add_argument("--retakes", choices=["safe", "review", "off"], default="review",
-                        help="Flag repeated lines (default), opt into exact-repeat removal (safe), or skip checks (off)")
+                        help="Flag repeats (default), trim restarts and confirmed retakes (safe), or skip checks (off)")
     parser.add_argument("--keep-beat", type=int, action="append", default=[], help="Protect one source beat ID")
     parser.add_argument("--cut-beat", type=int, action="append", default=[], help="Remove one source beat ID")
     parser.add_argument("--hold-after", action="append", default=[], metavar="ID=SECONDS",
@@ -535,6 +561,8 @@ def main() -> int:
     if not args.input and not args.transcript:
         print("ERROR: Provide --input <video/audio> and/or --transcript <words.json>.", file=sys.stderr)
         return 1
+    if not (math.isfinite(args.silence_db) and 0 < args.min_silence < math.inf and 0 <= args.pad_ms < math.inf):
+        parser.error("Use a finite silence threshold, a positive minimum silence and nonnegative padding.")
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -550,7 +578,10 @@ def main() -> int:
         if shutil.which("ffprobe") is None or shutil.which("ffmpeg") is None:
             print("ERROR: ffmpeg and ffprobe must be installed on PATH.", file=sys.stderr)
             return 1
-        raw_dur, fps, width, height = probe_media(in_path)
+        try:
+            raw_dur, fps, width, height = probe_media(in_path)
+        except (RuntimeError, ValueError, TypeError) as exc:
+            parser.error(str(exc))
 
     if args.transcript:
         tr_path = Path(args.transcript).resolve()
@@ -564,16 +595,16 @@ def main() -> int:
         if raw_dur <= 0 and segments:
             raw_dur = max(s["end_s"] for s in segments)
     else:
-        segments = detect_speech_via_silencedetect(
-            Path(args.input).resolve(),
-            duration_s=raw_dur,
-            noise_db=args.silence_db,
-            min_silence_s=args.min_silence,
-            pad_s=args.pad_ms / 1000.0,
-        )
+        try:
+            segments = detect_speech_via_silencedetect(
+                Path(args.input).resolve(), duration_s=raw_dur, noise_db=args.silence_db,
+                min_silence_s=args.min_silence, pad_s=args.pad_ms / 1000.0,
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
 
     if not segments:
-        parser.error("No usable transcript segments.")
+        parser.error("No usable transcript segments." if args.transcript else "No active audio found at this threshold.")
     if not math.isfinite(fps) or fps <= 0:
         parser.error("Choose a positive frame rate.")
     if args.input and any(s["end_s"] > raw_dur + 1 / fps for s in segments):

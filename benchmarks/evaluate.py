@@ -44,20 +44,29 @@ def check_defaults(checkout):
     ids, review = run(checkout, PAIR)
     auto_ids, auto_review = run(checkout, PAIR, "--retakes", "safe")
     protected, flags = run(checkout, FIXTURE)
-    auto = score(checkout, "--retakes", "safe")
+    safe, pending = run(checkout, FIXTURE, "--retakes", "safe")
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "confirmed.json"
+        data = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        data["segments"][4]["retake_of"] = 4
+        path.write_text(json.dumps(data), encoding="utf-8")
+        confirmed, _ = run(checkout, path, "--retakes", "safe")
     reviewed = score(checkout, "--cut-beat", "4")
     return {
         "mic_comparison_default": {"kept": ids, "review": review},
         "mic_comparison_opt_in": {"kept": auto_ids, "review": auto_review},
         "nine_lines_default": {"kept": protected, "review": flags},
-        "opt_in_cleanup": auto,
+        "opt_in_cleanup": {"kept": safe, "review": pending},
+        "confirmed_cleanup": confirmed,
         "confirmed_cut": reviewed,
         "passed": (
             ids == auto_ids == [1, 2]
             and review == auto_review == [1]
             and protected == list(range(1, 10))
             and flags == [1, 4, 6, 8]
-            and auto["exact_match"]
+            and safe == protected
+            and pending == flags
+            and confirmed == EXPECTED
             and reviewed["exact_match"]
         ),
     }

@@ -21,6 +21,8 @@ import re
 import shutil
 import subprocess
 import sys
+import unicodedata
+from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -36,7 +38,7 @@ def measure_ebur128(media_path: Path) -> Dict[str, Any]:
     cmd = [
         "ffmpeg", "-hide_banner", "-nostats",
         "-i", str(media_path),
-        "-af", "ebur128=peak=true",
+        "-vn", "-af", "ebur128=peak=true",
         "-f", "null", "-",
     ]
     rc, _out, err = run_cmd(cmd)
@@ -63,7 +65,7 @@ def extract_mono_pcm(media_path: Path, sample_rate: int = 16000) -> np.ndarray:
     cmd = [
         "ffmpeg", "-hide_banner", "-loglevel", "error",
         "-i", str(media_path),
-        "-af", "pan=mono|c0=0.5*c0+0.5*c1",
+        "-map", "0:a:0", "-af", "aresample=rematrix_maxval=1",
         "-ac", "1",
         "-ar", str(sample_rate),
         "-f", "f32le",
@@ -73,6 +75,22 @@ def extract_mono_pcm(media_path: Path, sample_rate: int = 16000) -> np.ndarray:
     if proc.returncode != 0:
         raise RuntimeError(f"PCM extraction failed: {proc.stderr.decode('utf-8', errors='ignore')[-300:]}")
     return np.frombuffer(proc.stdout, dtype=np.float32)
+
+
+def native_levels(media_path: Path) -> Tuple[float, int]:
+    """Measure clipping on the actual channels before resampling or mixing to mono."""
+    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-i", str(media_path),
+           "-map", "0:a:0", "-f", "f32le", "pipe:1"]
+    peak, clipped, count = 0.0, 0, 0
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
+        while chunk := proc.stdout.read(262144):
+            levels = np.abs(np.frombuffer(chunk, dtype="<f4"))
+            count += levels.size
+            peak = max(peak, float(levels.max()))
+            clipped += int(np.count_nonzero(levels >= 0.999))
+    if proc.returncode or not count:
+        raise RuntimeError("Could not decode the original audio channels for clipping checks.")
+    return round(20 * math.log10(max(peak, 1e-9)), 2), clipped
 
 
 def analyze_spectrum_and_dynamics(samples: np.ndarray, sr: int = 16000) -> Dict[str, Any]:
@@ -161,33 +179,24 @@ def analyze_spectrum_and_dynamics(samples: np.ndarray, sr: int = 16000) -> Dict[
 
 
 def normalize_words(text: str) -> List[str]:
-    cleaned = re.sub(r"[^a-z0-9'\s]+", " ", text.lower())
-    return [w for w in cleaned.split() if w]
+    text = unicodedata.normalize("NFC", text.casefold().replace("’", "'"))
+    return re.findall(r"[^\W_]+(?:'[^\W_]+)*", text)
 
 
 def compute_wer(ref_words: List[str], hyp_words: List[str]) -> Tuple[float, List[str]]:
     if not ref_words:
         return 0.0, []
     m, n = len(ref_words), len(hyp_words)
-    dp = [[0] * (n + 1) for _ in range(m + 1)]
-    for i in range(m + 1):
-        dp[i][0] = i
-    for j in range(n + 1):
-        dp[0][j] = j
+    # Only the previous row is required, even for a long interview.
+    previous = list(range(n + 1))
     for i in range(1, m + 1):
+        row = [i]
         for j in range(1, n + 1):
             cost = 0 if ref_words[i - 1] == hyp_words[j - 1] else 1
-            dp[i][j] = min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost)
-
-    wer = dp[m][n] / float(m)
-    hyp_set = set(hyp_words)
-    seen = set()
-    unique_missed = []
-    for w in ref_words:
-        if w not in hyp_set and w not in seen:
-            seen.add(w)
-            unique_missed.append(w)
-    return round(wer, 4), unique_missed[:30]
+            row.append(min(previous[j] + 1, row[-1] + 1, previous[j - 1] + cost))
+        previous = row
+    missing = Counter(ref_words) - Counter(hyp_words)
+    return round(previous[n] / m, 4), list(missing)[:30]
 
 
 def pick_local_whisper_model(requested: str) -> Tuple[str, bool]:
@@ -258,13 +267,6 @@ def run_whisper_listen_back(
                         masked_words.append(entry)
 
         transcript = " ".join(transcript_parts).strip()
-        # Guard against known Whisper phantom hallucinations on pure instrumental music/SFX beds
-        _norm_tx = re.sub(r"[^a-z\s]", "", transcript.lower()).strip()
-        _phantom_hallucinations = {"thank you", "thanks for watching", "thanks", "you", "bye", "thank you very much"}
-        if not expected_script and len(words_all) <= 4 and _norm_tx in _phantom_hallucinations:
-            words_all = []
-            masked_words = []
-            transcript = ""
         mean_conf = (
             round(sum(w["prob"] for w in words_all) / len(words_all), 3)
             if words_all else None
@@ -362,7 +364,9 @@ def evaluate_checks(
         wc = whisper_res.get("word_count", 0)
         mean_c = whisper_res.get("mean_word_confidence")
         low_c = whisper_res.get("low_confidence_count", 0)
-        if wc == 0:
+        if wc == 0 and whisper_res.get("script_wer", 0) > 0:
+            add("Whisper Listen-Back", "FAIL", "Expected speech but the recognizer returned no words.")
+        elif wc == 0:
             add("Whisper Listen-Back", "PASS", "No spoken dialogue detected (music/SFX bed)")
         else:
             low_ratio = low_c / float(max(1, wc))
@@ -381,6 +385,9 @@ def evaluate_checks(
                 add("Script Match (WER)", "WARN", f"WER {wer * 100:.1f}% (some words masked or altered)")
             else:
                 add("Script Match (WER)", "FAIL", f"WER {wer * 100:.1f}% (> 25% speech intelligibility loss)")
+
+    else:
+        add("Whisper Listen-Back", "SKIP", whisper_res.get("reason", "unavailable"))
 
     statuses = [c["status"] for c in checks]
     overall = "FAIL" if "FAIL" in statuses else ("WARN" if "WARN" in statuses else "PASS")
@@ -448,6 +455,7 @@ def main() -> int:
     parser.add_argument("--max-tp", type=float, default=-1.0, help="Max true peak ceiling in dBTP (default: -1.0)")
     parser.add_argument("--whisper-model", default="base", help="Whisper model name (default: base; uses local cache when available)")
     parser.add_argument("--no-whisper", action="store_true", help="Skip Whisper listen-back check")
+    parser.add_argument("--expect-silence", action="store_true", help="Verify an intentionally silent track")
     parser.add_argument("--json", dest="json_out", help="Optional path to save JSON report")
     parser.add_argument("--md", dest="md_out", help="Optional path to save Markdown report")
     args = parser.parse_args()
@@ -462,22 +470,39 @@ def main() -> int:
         return 1
 
     expected_script: Optional[str] = None
+    if args.script and (args.no_whisper or args.expect_silence):
+        parser.error("Script verification needs a spoken track and Whisper enabled.")
     if args.script:
         sp = Path(args.script)
-        expected_script = sp.read_text(encoding="utf-8") if sp.exists() and sp.is_file() else args.script
+        try:
+            is_file = sp.is_file()
+        except OSError:
+            is_file = False  # Long pasted scripts can exceed the filesystem's path limit.
+        expected_script = sp.read_text(encoding="utf-8") if is_file else args.script
+        if not normalize_words(expected_script):
+            parser.error("Expected at least one word in the script.")
 
     loudness = measure_ebur128(media_path)
     samples = extract_mono_pcm(media_path, sample_rate=16000)
     spectrum = analyze_spectrum_and_dynamics(samples, sr=16000)
+    spectrum["peak_dbfs"], spectrum["clipped_samples"] = native_levels(media_path)
 
-    if args.no_whisper:
-        whisper_res: Dict[str, Any] = {"available": False, "reason": "disabled by --no-whisper"}
+    if args.no_whisper or args.expect_silence:
+        whisper_res: Dict[str, Any] = {"available": False, "reason": "silent export" if args.expect_silence else "disabled by --no-whisper"}
     else:
         whisper_res = run_whisper_listen_back(samples, args.whisper_model, expected_script)
 
     verdict, checks = evaluate_checks(
         loudness, spectrum, whisper_res, args.target_lufs, args.max_tp
     )
+    if args.expect_silence:
+        silent = spectrum["peak_dbfs"] <= -170 and loudness["true_peak_dbtp"] is None
+        verdict = "WARN" if silent else "FAIL"
+        checks = [{"check": "Silent mix", "status": verdict,
+                   "detail": "No audio sources supplied. Verify intent." if silent else "Expected a silent track."}]
+    elif expected_script and not whisper_res.get("available"):
+        verdict = "FAIL"
+        checks.append({"check": "Script verification", "status": verdict, "detail": "Requested transcript check unavailable."})
 
     report = {
         "tool": "video-edit-lab/mix_listen_qa.py",

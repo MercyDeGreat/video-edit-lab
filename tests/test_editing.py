@@ -42,7 +42,11 @@ class TranscriptTests(unittest.TestCase):
 
     def test_same_speaker_exact_take(self):
         line = "Use a microphone on the desk."
-        self.assertEqual(self.pair(line, line, mode="safe")[0]["status"], "RETAKE_CUT")
+        rows = self.pair(line, line, mode="safe")
+        self.assertEqual(rows[0]["status"], "KEEP")
+        rows[1]["retake_of"] = 1
+        rough.collapse_retakes(rows, mode="safe")
+        self.assertEqual(rows[0]["status"], "RETAKE_CUT")
 
     def test_keep_short_unknown_speaker_and_late_repetition(self):
         line = "Use a microphone on the desk."
@@ -71,6 +75,7 @@ class TranscriptTests(unittest.TestCase):
 
     def test_manual_cuts_and_review_pairs_are_auditable(self):
         rows = rough.load_transcript_segments(ROOT / "benchmarks/fixtures/mic-comparison.json")
+        rows[4]["retake_of"] = 4
         rough.collapse_retakes(rows, mode="safe", cut=[9])
         md, plan, _ = rough.build_outputs(rows, "mic.mp4", 24, 1920, 1080, 18.9)
         self.assertEqual(plan["summary"]["manual_cuts"], 1)
@@ -109,6 +114,7 @@ class TranscriptTests(unittest.TestCase):
 
     def test_fixture_and_markers(self):
         rows = rough.load_transcript_segments(ROOT / "benchmarks/fixtures/mic-comparison.json")
+        rows[4]["retake_of"] = 4
         rough.collapse_retakes(rows, mode="safe")
         rough.retain_pauses(rows, 18.9, [])
         md, plan, edl = rough.build_outputs(rows, "mic.mp4", 24, 1920, 1080, 18.9)
