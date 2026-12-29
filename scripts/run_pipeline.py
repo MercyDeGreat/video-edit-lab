@@ -29,10 +29,11 @@ from typing import Any, Dict, List, Optional, Tuple
 
 
 if __package__:
-    from . import cut_review, editorial
+    from . import cut_review, editorial, inserts
 else:
     import cut_review
     import editorial
+    import inserts
 
 VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".m4v", ".webm", ".avi"}
 DEFAULT_LIBRARY_DB = Path.home() / ".video-edit-lab" / "library.json"
@@ -418,6 +419,8 @@ def render_master(
     target_lufs: float,
     out_master: Path,
     captions: Optional[Path] = None,
+    broll=(),
+    motion=(),
 ) -> Dict[str, Any]:
     """Assemble video timeline, grade, alpha composite, mix audio, and 2-pass -14 LUFS master."""
     tmp_dir = Path(tempfile.mkdtemp(prefix="vel_pipe_render_"))
@@ -466,18 +469,38 @@ def render_master(
         v_filters.append(f"{concat_inputs}concat=n={len(segments)}:v=1:a=0[vbase]")
         curr_v = "vbase"
 
+        next_idx = len(segments)
+        for i, item in enumerate(broll):
+            v_inputs.extend(["-ss", str(item["source_in_s"]), "-t", str(item["duration_s"]),
+                             "-i", item["media_path"]])
+            start = item["timeline_in_s"]
+            fit = cut_review.scale_filter({"framing": {"mode": "fit"}}, width, height)
+            clock = editorial.frame_filter(item["duration_s"], fps)
+            # frame_filter sets the time base to one frame. Add integer ticks
+            # so a fractional start cannot be truncated to the previous frame.
+            tick = editorial.frame_at(start, fps)
+            v_filters.append(f"[{next_idx}:v]{fit},{clock},setpts=PTS+{tick}[cutaway{i}]")
+            v_filters.append(f"[{curr_v}][cutaway{i}]overlay=eof_action=pass:repeatlast=0[inserted{i}]")
+            curr_v = f"inserted{i}"
+            next_idx += 1
+
         if lut_path and lut_path.exists():
             escaped_lut = escape_ffmpeg_filter_path(lut_path)
             v_filters.append(f"[{curr_v}]lut3d=file='{escaped_lut}'[vlut]")
             curr_v = "vlut"
 
-        next_idx = len(segments)
         if lower_third_path and lower_third_path.exists():
             v_inputs.extend(["-i", str(lower_third_path.resolve())])
             v_filters.append(f"[{next_idx}:v]format=rgba,setpts=PTS-STARTPTS+{lower_third_start_s:.4f}/TB[ov]")
             v_filters.append(f"[{curr_v}][ov]overlay=0:0:eof_action=pass:shortest=0,format=yuv420p[vout]")
             curr_v = "vout"
             next_idx += 1
+
+        if motion:
+            track = tmp_dir / "motion.ass"
+            inserts.write_ass(track, motion, width, height)
+            v_filters.append(f"[{curr_v}]ass=filename='{escape_ffmpeg_filter_path(track)}'[marked]")
+            curr_v = "marked"
 
         if captions:
             local = tmp_dir / "captions.srt"
@@ -751,6 +774,7 @@ def main() -> int:
     parser.add_argument("--reference", help="Optional reference video for style extraction and final comparison")
     soundtrack = parser.add_mutually_exclusive_group()
     soundtrack.add_argument("--auto-music", action="store_true", help="Select a library track by tempo")
+    parser.add_argument("--broll", nargs="+", help="Footage available to story inserts (original sound stays on A1)")
     parser.add_argument("--captions", type=Path, help="Burn plain UTF-8 SRT timed to the finished edit")
     soundtrack.add_argument("--music", help="Optional explicit music audio file")
     soundtrack.add_argument("--no-music", action="store_true", help="Leave source sound alone even if the library has music")
@@ -860,6 +884,11 @@ def main() -> int:
             probed_clips, args, card, compute_target_shot_len(target_asl, target_bpm, fps), frame_shot=frame_shot)
     except (ValueError, KeyError, OSError, TypeError) as exc:
         parser.error(str(exc))
+    try:
+        assets = [probe_media(p) for p in discover_clips(args.broll)] if args.broll else []
+        broll, motion = inserts.plan(segments, assets, fps)
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        parser.error(str(exc))
     if args.captions:
         validate_captions(args.captions, total_duration, parser)
     lower_third_start_s = lower_third_dur_s = 0.0
@@ -879,6 +908,10 @@ def main() -> int:
             parser.error(str(exc))
     editorial.write_decisions(out_dir, segments, args.style)
     with (out_dir / "edit_decisions.md").open("a", encoding="utf-8") as notes:
+        for item in broll:
+            notes.write(f"\nInsert {Path(item['media_path']).name} at {item['timeline_in_s']:.2f}s for {item['duration_s']:.2f}s.\n")
+        for cue in motion:
+            notes.write(f"\nCallout {cue['label']} at {cue['start']:.2f}s.\n")
         if title_layout:
             notes.write(f"\nTitle in {title_layout['position']} based on {title_layout['samples']} samples. "
                         "Check the rendered title against faces, text and action.\n")
@@ -963,6 +996,8 @@ def main() -> int:
         for i, s in enumerate(segments, 1)
     ]
 
+    for cue in motion:
+        markers.append({"name": "Callout", "comment": cue["label"], "time_s": cue["start"], "color": "BLUE"})
     lower_third_path: Optional[Path] = None
     v3_clips: List[Dict[str, Any]] = []
     if args.title:
@@ -994,7 +1029,7 @@ def main() -> int:
         "height": height,
         "tracks": {
             "V1_A_ROLL": v1_clips,
-            "V2_B_ROLL": [],
+            "V2_B_ROLL": broll,
             "V3_GRAPHICS": v3_clips,
             "A1_DIALOGUE": a1_clips,
             "A3_FOLEY_SFX": [],
@@ -1087,6 +1122,8 @@ def main() -> int:
         target_lufs=float(args.target_lufs),
         out_master=master_path,
         captions=args.captions,
+        broll=broll,
+        motion=motion,
     )
     editorial.verify_frames(master_path, segments, fps)
     review = cut_review.inspect_joins(master_path, segments, fps, out_dir)

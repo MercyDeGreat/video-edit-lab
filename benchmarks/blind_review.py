@@ -1,6 +1,7 @@
 """Create a shuffled A/B review pack from two MP4s, keeping the answer key separate."""
 
 import argparse
+import base64
 import csv
 import json
 import random
@@ -10,7 +11,7 @@ from pathlib import Path
 CRITERIA = ["meaning", "pacing", "clarity", "sound", "restraint"]
 
 
-def prepare(first, second, out):
+def prepare(first, second, out, embed=False):
     if first.samefile(second):
         raise ValueError("Choose two distinct renders.")
     sources = [first, second]
@@ -46,6 +47,14 @@ def prepare(first, second, out):
             ],
             check=True,
         )
+    page = Path(__file__).with_name("review.html").read_text(encoding="utf-8")
+    page = page.replace("__CRITERIA__", json.dumps(CRITERIA))
+    for label in ("A", "B"):
+        src = f"{label}.mp4"
+        if embed:
+            src = "data:video/mp4;base64," + base64.b64encode((review / src).read_bytes()).decode("ascii")
+        page = page.replace(f"__CLIP_{label}__", src)
+    (review / "index.html").write_text(page, encoding="utf-8")
     (out / "key.json").write_text(json.dumps({k: str(p.resolve()) for k, p in key.items()}, indent=2))
     with (review / "scores.csv").open("w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
@@ -69,6 +78,7 @@ if __name__ == "__main__":
     parser.add_argument("first", type=Path)
     parser.add_argument("second", type=Path)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--embed", action="store_true", help="Include both short MP4s in the review page")
     args = parser.parse_args()
-    prepare(args.first, args.second, args.out)
+    prepare(args.first, args.second, args.out, args.embed)
     print(f"Share only {args.out / 'review'} after checking for identifying logos and captions.")

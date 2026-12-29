@@ -2,6 +2,8 @@
 
 Source sound is the default. Use `--music song.wav` for a specific bed or `--auto-music` for library selection. Existing `--no-music` commands remain valid. With no source audio or music the pipeline verifies silence and requests review. The transcript-free rough cut requires an audio track with detectable activity.
 
+See [Studio](STUDIO.md) for the browser timeline, optional speech and pose models, B-roll, callouts and audience feedback.
+
 ## Titles, captions and repeated shots
 
 A single clip without a style, reference or edit plan now plays through unless limited by `--max-duration`. With `--plan-only`, the preview compares small grayscale strips and flags similar views in `edit_decisions.md`. Review these by eye. No shots are dropped because they look alike.

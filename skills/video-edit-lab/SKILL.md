@@ -23,6 +23,12 @@ Work from the directory containing `skills/`, `styles/` and `scripts/`. If only 
 - Listen before adding a track. Preserve location sound, breaths and product noises. Use `--music` or `--auto-music` only when the brief benefits. Grade against a neutral reference. Check faces, highlights and white objects before applying a look.
 - For captions, time a plain SRT to the final cut and supply `--captions`. Use a phrase at a time. Avoid automatic yellow highlights, bouncing words and extra labels over existing text. Review the beginning, midpoint and end of each title with motion playing. Check at phone size with sound muted and again with sound on.
 
+## Review with the editor
+
+When the editor wants a visual timeline or a choice between takes, build a local preview with `python3 scripts/studio.py --clips raw --out-dir out/studio`. Open its index.html in a browser. For a reviewed sequence supply `--story`. Pair the same `--clips`, `--fps` and optional `--broll` sources with the exported story in run_pipeline.py. Read [the Studio guide](../../scripts/STUDIO.md) for the optional local models and input formats.
+
+Use a detected gesture or transcript match to locate footage. Confirm the action by watching it before covering a shot. Keep an important reaction in view. Check the close-up against the original sound. Treat retention changes as places to inspect. Only use a taste profile after the editor approves it. Never report blind preferences without actual returned ratings.
+
 ## Plan and render
 
 A story file names clips from the supplied input. Times are in seconds. A `dialogue` shot runs to the source end unless you specify `seconds`. Verify both the start and the end of each range against the source.

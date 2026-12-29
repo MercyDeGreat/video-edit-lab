@@ -64,3 +64,5 @@ python3 benchmarks/blind_review.py out/current/05_master.mp4 out/other/05_master
 Before revealing the key, run `python3 benchmarks/tally.py out/pair-01/review/scores.csv`. Use one combined sheet per pair, with a unique ID for each reviewer and one row per cut. The tally compares ratings within each reviewer and reports wins, ties and missing pairs separately for each criterion. Leave missing scores blank.
 
 Both local dialogue renders ran for 288 frames. The black-frame warning matched the source in both. Those measurements do not establish a viewer preference. No human ratings are included.
+
+Use [the browser scorecard](../scripts/STUDIO.md#blind-comparison) to collect CSV ratings. Add `--embed` to blind_review.py to package both short clips in one local page.

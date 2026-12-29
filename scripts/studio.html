@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Video Edit Lab • Studio</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #121414;
+      color: #eeeee9;
+      font:
+        14px/1.45 system-ui,
+        sans-serif;
+      color-scheme: dark;
+      --a: #ff9b6a;
+      --border: #373b3b;
+    }
+    header,
+    footer,
+    .row,
+    .spread,
+    .tools {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header,
+    .spread,
+    footer {
+      justify-content: space-between;
+    }
+    header,
+    footer {
+      padding: 16px 3vw;
+      border-bottom: 1px solid var(--border);
+    }
+    header strong {
+      font-size: 19px;
+      letter-spacing: -0.5px;
+    }
+    header svg {
+      width: 32px;
+    }
+    button,
+    select,
+    input,
+    textarea {
+      font: inherit;
+      border: 1px solid #454b4a;
+      border-radius: 7px;
+      padding: 8px 12px;
+      background: #232727;
+      color: inherit;
+      max-width: 100%;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 550;
+    }
+    button:hover {
+      background: #383f3d;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: auto;
+    }
+    button.primary {
+      color: #241d19;
+      background: var(--a);
+      border-color: var(--a);
+    }
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--a);
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(305px, 29%);
+      max-width: 1750px;
+      margin: 0 auto;
+    }
+    section,
+    aside {
+      padding: 24px 3vw;
+      min-width: 0;
+    }
+    aside {
+      border-left: 1px solid var(--border);
+      padding: 24px;
+      max-height: calc(100vh - 84px);
+      overflow: auto;
+    }
+    h2 {
+      font-size: 17px;
+      margin: 0 0 12px;
+      overflow-wrap: anywhere;
+    }
+    h3,
+    summary,
+    b.small {
+      font:
+        600 11px/1.6 ui-monospace,
+        monospace;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: #bcc6c1;
+      margin: 0;
+    }
+    summary {
+      cursor: pointer;
+    }
+    details {
+      border-top: 1px solid var(--border);
+      padding: 16px 0;
+    }
+    small,
+    p,
+    label,
+    footer {
+      color: #b3bdb8;
+      font-size: 13px;
+    }
+    label {
+      display: block;
+      flex: 1;
+      min-width: 0;
+      margin: 7px 0;
+    }
+    label input,
+    label textarea,
+    label select {
+      display: block;
+      width: 100%;
+      margin-top: 4px;
+      color: #f9faf4;
+    }
+    textarea {
+      resize: vertical;
+    }
+    #stage {
+      position: relative;
+      aspect-ratio: 16/9;
+      background: #030404;
+      overflow: hidden;
+      border-radius: 9px;
+      max-height: 53vh;
+      margin: 0 auto;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+    }
+    #cutaway {
+      position: absolute;
+      inset: 0;
+      background: #000;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      border: 2px solid white;
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      box-shadow: 0 0 4px #111;
+      pointer-events: none;
+    }
+    #pin span {
+      position: absolute;
+      bottom: 42px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #141617dd;
+      padding: 3px 8px;
+      white-space: nowrap;
+    }
+    #clock,
+    #count,
+    .metric {
+      font:
+        13px ui-monospace,
+        monospace;
+      font-variant-numeric: tabular-nums;
+      color: var(--a);
+    }
+    #scrub {
+      padding: 0;
+      margin: 14px 0 4px;
+      width: 100%;
+      accent-color: var(--a);
+    }
+    .tools {
+      gap: 6px;
+    }
+    .tools button {
+      font-size: 13px;
+      padding: 7px 10px;
+    }
+    #rail {
+      display: flex;
+      gap: 4px;
+      margin: 10px 0 13px;
+      overflow: auto;
+      padding: 3px 1px;
+    }
+    #rail button {
+      background: #253939;
+      text-align: left;
+      min-width: 97px;
+      max-width: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      height: 74px;
+      border-color: #375451;
+      color: #d8efeb;
+    }
+    #rail button.on {
+      border: 2px solid var(--a);
+      color: #fff;
+      background: #553c30;
+    }
+    #rail button span {
+      display: block;
+      font:
+        12px ui-monospace,
+        monospace;
+      margin-top: 9px;
+    }
+    #hints button {
+      font-size: 12px;
+      margin: 3px 0;
+      text-align: left;
+    }
+    #status {
+      min-height: 20px;
+      color: #ffbe91;
+      margin: 9px 0;
+    }
+    #transcript textarea {
+      width: 100%;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+    }
+    @media (max-width: 820px) {
+      main {
+        display: block;
+      }
+      aside {
+        border: 0;
+        padding: 16px 4vw;
+        max-height: none;
+      }
+      section {
+        padding: 15px 4vw;
+      }
+      header {
+        padding: 13px 4vw;
+      }
+      button {
+        padding: 7px 9px;
+      }
+      #stage {
+        max-height: none;
+      }
+    }
+  </style>
+  <header>
+    <div class="row">
+      <svg viewBox="0 0 36 30" fill="#ff9b6a" aria-hidden="true">
+        <path d="M0 2h10l8 20 8-20h10L22 29h-8Z" />
+        <path d="M14 2h8l-4 10Z" /></svg
+      ><strong>Video Edit Lab</strong><b class="small">Studio</b>
+    </div>
+    <div class="row">
+      <button id="undo">Undo</button><button id="approve">Save taste</button
+      ><button class="primary" id="export">Export story ↓</button>
+    </div>
+  </header>
+  <main>
+    <section>
+      <div id="stage">
+        <video id="main" preload="auto" playsinline></video><video id="cutaway" hidden muted playsinline></video>
+        <div id="pin" hidden><span></span></div>
+      </div>
+      <input aria-label="Timeline position" id="scrub" type="range" min="0" value="0" step=".001" />
+      <div class="spread">
+        <div class="tools">
+          <button id="prev" aria-label="Previous shot">Prev</button><button id="play">Play</button
+          ><button id="next" aria-label="Next shot">Next</button><button id="split">Split here</button>
+        </div>
+        <span id="clock"></span>
+      </div>
+      <p id="status" role="status"></p>
+      <div class="spread">
+        <h3>Sequence</h3>
+        <span id="count"></span>
+      </div>
+      <div id="rail"></div>
+      <div class="tools">
+        <button id="left">Move earlier</button><button id="right">Move later</button
+        ><button id="drop">Remove shot</button><button id="srt">Export captions</button>
+      </div>
+      <p>
+        Preview uses source framing. Verify exact cuts, callout placement and captions on the rendered master.
+        Space plays or pauses.
+      </p>
+      <details id="stats" hidden open>
+        <summary>Audience changes · original edit</summary>
+        <div id="changes"></div>
+      </details>
+    </section>
+    <aside>
+      <h3 id="ident"></h3>
+      <h2 id="name"></h2>
+      <div class="row">
+        <label>Start (s)<input type="number" step="any" min="0" id="start" /></label
+        ><label>End (s)<input type="number" step="any" min="0" id="end" /></label>
+      </div>
+      <label>Role<select id="role"></select></label>
+      <label>Why this shot<textarea rows="2" id="why"></textarea></label>
+      <p id="learn"></p>
+      <button id="use" hidden>Apply preferred timing</button>
+      <details open>
+        <summary>Source moments</summary>
+        <div id="hints"></div>
+      </details>
+      <details open>
+        <summary>Cutaway · original sound stays</summary>
+        <p id="suggest"></p>
+        <label>Picture<select id="insert"></select></label>
+        <div id="insertEdit" hidden>
+          <div class="row">
+            <label>At (s)<input id="at" type="number" step="any" /></label
+            ><label>Length (s)<input id="length" type="number" step="any" /></label
+            ><label>Source (s)<input id="offset" type="number" step="any" /></label>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary>Moving callout</summary>
+        <label>Label · empty to remove<input id="note" maxlength="24" /></label>
+        <div id="markEdit" hidden>
+          <div class="row">
+            <label>At (s)<input id="when" type="number" step="any" /></label
+            ><label>Length (s)<input id="hold" type="number" step="any" /></label>
+          </div>
+          <p>Positions are percentages of the output frame.</p>
+          <div class="row">
+            <label>Start X<input id="x1" type="number" /></label
+            ><label>Start Y<input id="y1" type="number" /></label>
+          </div>
+          <div class="row">
+            <label>End X<input id="x2" type="number" /></label><label>End Y<input id="y2" type="number" /></label>
+          </div>
+        </div>
+      </details>
+      <details id="speech" open>
+        <summary>Transcript · check wording</summary>
+        <div id="transcript"></div>
+      </details>
+    </aside>
+  </main>
+  <footer>
+    <span>Local project · full source previews included</span><span>Edits stay in this tab until exported.</span>
+  </footer>
+  <script type="application/json" id="project">
+    __STUDIO_DATA__
+  </script>
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id),
+      project = JSON.parse($("project").textContent);
+    const { media, roles, pacing, retention, fps } = project,
+      v = $("main"),
+      b = $("cutaway");
+    const footage = media.filter((m) => m.broll),
+      byName = (n) => footage.find((m) => m.clip === n);
+    let shots = project.shots,
+      index = 0,
+      undo = [],
+      playing = false,
+      generation = 0,
+      edits = {};
+    const shot = () => shots[index],
+      sum = (a) => a.reduce((t, s) => t + s.seconds, 0),
+      before = () => sum(shots.slice(0, index));
+    const round = (x) => Math.round(x * 1e6) / 1e6,
+      frame = (x) => round(Math.round(x * fps) / fps);
+    const status = (msg) => {
+      $("status").textContent = msg;
+    };
+    const show = (id, visible) => {
+      $(id).hidden = !visible;
+    };
+    const field = (id, x) => {
+      $(id).value = x;
+    };
+    function el(parent, type, text) {
+      const a = document.createElement(type);
+      a.textContent = text;
+      parent.append(a);
+      return a;
+    }
+    roles.forEach((r) => $("role").add(new Option(r, r)));
+    $("insert").add(new Option("No insert", ""));
+    footage.forEach((m) => $("insert").add(new Option(m.clip, m.clip)));
+    retention.forEach((r) =>
+      el(
+        $("changes"),
+        "p",
+        r.start +
+          "–" +
+          r.end +
+          "s · " +
+          (r.points > 0 ? "+" : "") +
+          r.points +
+          " percentage points · original shots " +
+          r.shots.join(", "),
+      ),
+    );
+    show("stats", !!retention.length);
+    function check(s) {
+      const limit = media[s.source].duration;
+      if (
+        !Number.isFinite(s.start + s.seconds) ||
+        s.start < 0 ||
+        s.seconds < 1 / fps - 0.000001 ||
+        s.start + s.seconds > limit + 0.501 / fps
+      )
+        return "Check the source range.";
+      if (!s.why.trim()) return "Add a reason for this cut.";
+      for (const a of [s.insert, s.callout])
+        if (a) {
+          if (
+            !Number.isFinite(a.at + a.seconds) ||
+            a.at < 0 ||
+            a.seconds < 1 / fps - 0.000001 ||
+            Math.round(a.at * fps) + Math.round(a.seconds * fps) > Math.round(s.seconds * fps)
+          )
+            return "Keep the insert and callout inside the shot.";
+        }
+      const t = s.insert;
+      if (t && (!Number.isFinite(t.in) || t.in < 0 || t.in + t.seconds > byName(t.clip).duration + 0.5 / fps))
+        return "Check the insert source range.";
+      const c = s.callout;
+      if (
+        c &&
+        (/[{}\\\x00-\x1f]/.test(c.label) ||
+          [...c.from, ...c.to].some((x) => !Number.isFinite(x) || x < 0 || x > 1))
+      )
+        return "Use a plain label and positions from 0 to 100.";
+    }
+    function remember() {
+      undo.push(structuredClone({ shots, index, edits }));
+      if (undo.length > 60) undo.shift();
+      $("undo").disabled = false;
+    }
+    function stop() {
+      generation++;
+      playing = false;
+      v.pause();
+      b.pause();
+      $("play").textContent = "Play";
+    }
+    function go() {
+      const g = ++generation;
+      playing = true;
+      $("play").textContent = "Pause";
+      v.play().catch(() => {
+        if (g === generation) {
+          stop();
+          status("Playback paused. Press Play to resume.");
+        }
+      });
+    }
+    function sync() {
+      const s = shot(),
+        t = Math.max(0, v.currentTime - s.start),
+        pos = before() + Math.min(t, s.seconds);
+      field("scrub", pos);
+      $("clock").textContent = pos.toFixed(2) + " / " + sum(shots).toFixed(2) + " s";
+      const a = s.insert,
+        cover = a && t >= a.at && t < a.at + a.seconds;
+      show("cutaway", cover);
+      if (cover) {
+        const desired = a.in + t - a.at;
+        if (b.dataset.clip !== a.clip) {
+          b.dataset.clip = a.clip;
+          b.src = byName(a.clip).src;
+        }
+        if (Math.abs(b.currentTime - desired) > (playing ? 0.08 : 0.005)) b.currentTime = desired;
+        if (playing && b.paused) b.play().catch(() => {});
+      } else b.pause();
+      const c = s.callout,
+        visible = c && t >= c.at && t < c.at + c.seconds;
+      show("pin", visible);
+      if (visible) {
+        const p = (t - c.at) / c.seconds;
+        ["left", "top"].forEach(
+          (k, i) => ($("pin").style[k] = 100 * (c.from[i] + p * (c.to[i] - c.from[i])) + "%"),
+        );
+        $("pin").firstChild.textContent = c.label;
+      }
+    }
+    function advance() {
+      if (!playing) return;
+      if (index + 1 < shots.length) {
+        select(index + 1);
+        go();
+      } else {
+        stop();
+        sync();
+      }
+    }
+    v.onended = advance;
+    function tick() {
+      if (playing) {
+        if (v.currentTime >= shot().start + shot().seconds) advance();
+        else sync();
+      }
+      requestAnimationFrame(tick);
+    }
+    function select(i, offset = 0) {
+      stop();
+      index = i;
+      const s = shot(),
+        m = media[s.source];
+      if (v.dataset.index !== String(s.source)) {
+        v.src = m.src;
+        v.dataset.index = s.source;
+      }
+      v.currentTime = s.start + offset;
+      $("scrub").max = sum(shots);
+      $("count").textContent = shots.length + " shots · " + fps + " fps";
+      $("ident").textContent = "Shot " + (i + 1) + " / source " + s.original;
+      $("name").textContent = m.clip;
+      field("start", s.start);
+      field("end", round(s.start + s.seconds));
+      field("role", s.role);
+      field("why", s.why);
+      $("prev").disabled = $("left").disabled = i === 0;
+      $("next").disabled = $("right").disabled = i === shots.length - 1;
+      $("drop").disabled = shots.length === 1;
+      $("undo").disabled = !undo.length;
+      $("rail").replaceChildren();
+      shots.forEach((x, j) => {
+        const a = el($("rail"), "button", j + 1 + "  " + x.role + (x.insert ? "  + B" : ""));
+        el(a, "span", x.seconds.toFixed(2) + " s");
+        a.style.flex = x.seconds + " 0 0";
+        a.onclick = () => select(j);
+        if (i === j) a.className = "on";
+      });
+      $("rail").querySelector(".on").scrollIntoView({ block: "nearest", inline: "nearest" });
+      const pref = pacing[s.role];
+      $("learn").textContent = pref ? "Approved median · " + pref.toFixed(2) + " s" : "";
+      show("use", !!pref);
+      $("hints").replaceChildren();
+      const moments = [{ at: s.events.peak, text: "Largest picture change" }, ...s.events.cues];
+      for (const cue of moments.filter((x) => x.at >= s.start && x.at < s.start + s.seconds)) {
+        const a = el($("hints"), "button", cue.at.toFixed(2) + "s · " + cue.text);
+        a.onclick = () => {
+          stop();
+          v.currentTime = cue.at;
+          sync();
+        };
+      }
+      const rec = s.matches[0];
+      $("suggest").textContent = rec
+        ? "Suggested " + rec.clip + " · " + rec.match.join(", ")
+        : "No matching description. Keep the source or choose a shot.";
+      const a = s.insert;
+      field("insert", a?.clip || "");
+      show("insertEdit", !!a);
+      if (a) {
+        field("at", a.at);
+        field("length", a.seconds);
+        field("offset", a.in);
+      }
+      const c = s.callout;
+      field("note", c?.label || "");
+      show("markEdit", !!c);
+      if (c) {
+        field("when", c.at);
+        field("hold", c.seconds);
+        [...c.from, ...c.to].forEach((x, k) => field(["x1", "y1", "x2", "y2"][k], round(x * 100)));
+      }
+      $("transcript").replaceChildren();
+      show("speech", m.speech.length > 0);
+      m.speech.forEach((r, j) => {
+        if (r.end <= s.start || r.start >= s.start + s.seconds) return;
+        const key = s.source + "-" + j;
+        const button = el($("transcript"), "button", r.start.toFixed(2) + "s · " + (r.speaker || "Speech"));
+        button.onclick = () => {
+          stop();
+          v.currentTime = Math.max(r.start, s.start);
+          sync();
+        };
+        const area = el($("transcript"), "textarea", edits[key] ?? r.text);
+        area.onchange = () => {
+          remember();
+          edits[key] = area.value.trim();
+        };
+      });
+      sync();
+      status("");
+    }
+    $("play").onclick = () => {
+      if (playing) return stop();
+      if (v.ended || v.currentTime >= shot().start + shot().seconds - 0.005)
+        select(index + 1 < shots.length ? index + 1 : 0);
+      go();
+    };
+    $("prev").onclick = () => select(index - 1);
+    $("next").onclick = () => select(index + 1);
+    $("scrub").oninput = () => {
+      let t = +$("scrub").value,
+        i = 0;
+      while (i < shots.length - 1 && t >= shots[i].seconds) t -= shots[i++].seconds;
+      if (index !== i) select(i, t);
+      else {
+        stop();
+        v.currentTime = shot().start + t;
+        sync();
+      }
+    };
+    $("undo").onclick = () => {
+      if (undo.length) {
+        ({ shots, index, edits } = undo.pop());
+        select(index);
+      }
+    };
+    $("drop").onclick = () => {
+      if (shots.length > 1) {
+        remember();
+        shots.splice(index, 1);
+        select(Math.min(index, shots.length - 1));
+      }
+    };
+    function move(d) {
+      remember();
+      const [x] = shots.splice(index, 1);
+      shots.splice(index + d, 0, x);
+      select(index + d);
+    }
+    $("left").onclick = () => move(-1);
+    $("right").onclick = () => move(1);
+    $("split").onclick = () => {
+      const s = shot(),
+        sec = frame(v.currentTime - s.start);
+      if (sec < 0.5 / fps || sec > s.seconds - 0.5 / fps) return status("Move inside the shot to split it.");
+      if (s.insert || s.callout) return status("Remove the insert and callout before splitting this shot.");
+      remember();
+      const tail = structuredClone(s);
+      tail.start = round(s.start + sec);
+      tail.seconds = round(s.seconds - sec);
+      s.seconds = sec;
+      shots.splice(index + 1, 0, tail);
+      select(index + 1);
+    };
+    function change(fn) {
+      const s = structuredClone(shot());
+      fn(s);
+      const error = check(s);
+      if (error) {
+        select(index);
+        status(error);
+        return;
+      }
+      remember();
+      shots[index] = s;
+      select(index);
+    }
+    const num = (id) => $(id).valueAsNumber;
+    for (const id of ["start", "end"])
+      $(id).onchange = () =>
+        change((s) => {
+          s.start = num("start");
+          s.seconds = frame(num("end") - s.start);
+        });
+    $("role").onchange = () =>
+      change((s) => {
+        s.role = $("role").value;
+      });
+    $("why").onchange = () =>
+      change((s) => {
+        s.why = $("why").value;
+      });
+    $("use").onclick = () =>
+      change((s) => {
+        s.seconds = frame(pacing[s.role]);
+      });
+    $("insert").onchange = () =>
+      change((s) => {
+        const clip = $("insert").value;
+        if (!clip) delete s.insert;
+        else s.insert = { clip, in: 0, at: 0, seconds: frame(Math.min(1.5, s.seconds, byName(clip).duration)) };
+      });
+    for (const [id, k] of [
+      ["at", "at"],
+      ["length", "seconds"],
+      ["offset", "in"],
+    ])
+      $(id).onchange = () =>
+        change((s) => {
+          s.insert[k] = frame(num(id));
+        });
+    $("note").onchange = () =>
+      change((s) => {
+        const label = $("note").value.trim();
+        if (!label) delete s.callout;
+        else
+          s.callout = {
+            ...(s.callout || { at: 0, seconds: Math.min(2, s.seconds), from: [0.5, 0.5], to: [0.5, 0.5] }),
+            label,
+          };
+      });
+    for (const id of ["when", "hold", "x1", "x2", "y1", "y2"])
+      $(id).onchange = () =>
+        change((s) => {
+          s.callout = {
+            label: s.callout.label,
+            at: frame(num("when")),
+            seconds: frame(num("hold")),
+            from: [num("x1") / 100, num("y1") / 100],
+            to: [num("x2") / 100, num("y2") / 100],
+          };
+        });
+    function save(name, data) {
+      const a = document.createElement("a"),
+        url = URL.createObjectURL(
+          new Blob([typeof data === "string" ? data : JSON.stringify(data, null, 2)], {
+            type: "application/octet-stream",
+          }),
+        );
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+    $("export").onclick = () => {
+      for (const s of shots) {
+        const error = check(s);
+        if (error) return status(error);
+      }
+      save("story.json", {
+        shots: shots.map((s) => ({
+          clip: media[s.source].clip,
+          in: s.start,
+          seconds: s.seconds,
+          why: s.why,
+          role: s.role,
+          focus: s.focus,
+          insert: s.insert,
+          callout: s.callout,
+        })),
+      });
+    };
+    $("approve").onclick = () => {
+      const approved = shots.map((s) => ({
+        role: s.role,
+        seconds: s.seconds,
+        offered: [...new Set(s.matches.flatMap((r) => r.match))],
+        chosen: s.matches.find((r) => r.clip === s.insert?.clip)?.match || [],
+      }));
+      save("taste.json", { version: 1, approved: [...project.profile.approved, ...approved] });
+      status("Saved timing and matched words. Load taste.json with --taste on your next project.");
+    };
+    const timecode = (t) => new Date(Math.round(t * 1000)).toISOString().slice(11, 23).replace(".", ",");
+    $("srt").onclick = () => {
+      let t = 0,
+        cues = [];
+      for (const s of shots) {
+        for (const [j, r] of media[s.source].speech.entries()) {
+          if (r.start >= s.start + s.seconds || r.end <= s.start) continue;
+          if (r.start < s.start - 0.02 || r.end > s.start + s.seconds + 0.02)
+            return status("A cut crosses a phrase. Move the cut or retime the transcript before exporting.");
+          const text = edits[s.source + "-" + j] ?? r.text;
+          if (!text || text.split("\n").length > 2 || /[{}<\\]/.test(text))
+            return status("Use one or two plain lines per cue.");
+          cues.push(
+            cues.length +
+              1 +
+              "\n" +
+              timecode(t + Math.max(0, r.start - s.start)) +
+              " --> " +
+              timecode(t + Math.min(s.seconds, r.end - s.start)) +
+              "\n" +
+              text,
+          );
+        }
+        t += s.seconds;
+      }
+      if (cues.length) save("captions.srt", cues.join("\n\n") + "\n");
+      else status("No transcript. Create the project with --transcribe.");
+    };
+    document.onkeydown = (e) => {
+      if (e.code === "Space" && e.target === document.body) {
+        e.preventDefault();
+        $("play").click();
+      }
+    };
+    select(0);
+    tick();
+  </script>
+</html>
