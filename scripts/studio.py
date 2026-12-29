@@ -6,12 +6,13 @@ import contextlib
 import json
 import subprocess
 import tempfile
+import uuid
 from pathlib import Path
 
 if __package__:
-    from . import editorial, footage, inserts, run_pipeline as pipeline
+    from . import direction, editorial, footage, inserts, run_pipeline as pipeline
 else:
-    import editorial, footage, inserts, run_pipeline as pipeline
+    import direction, editorial, footage, inserts, run_pipeline as pipeline
 
 
 def proxy(src, dest, embed):
@@ -64,6 +65,16 @@ def unique(inputs):
 def build(args, folder, stack):
     clips = unique(args.clips)
     assets = unique(args.broll) if args.broll else []
+    spec = editorial.read_json(args.story) if args.story else {}
+    if not isinstance(spec, dict):
+        raise ValueError("Expected a story object.")
+    saved = direction.speech_data(spec)
+    vision = (
+        direction.Vision(args.vision, args.concepts.read_text(encoding="utf-8").splitlines())
+        if args.vision
+        else None
+    )
+    story_is_new = not args.story
     if not args.story:
         # Keep whole takes until the editor marks a split or chooses a range.
         story = folder / "original.json"
@@ -116,8 +127,8 @@ def build(args, folder, stack):
         name = clip["name"]
         source = proxy(clip["path"], folder / f"media-{index}.mp4", args.embed)
         broll = index >= len(clips)
-        rows = []
-        if not broll and whisper and clip["has_audio"]:
+        rows = [] if broll else saved.get(name, [])
+        if not broll and not rows and whisper and clip["has_audio"]:
             rows = footage.transcribe(clip["path"], whisper, diarizer, args.split_speakers)
             stem = folder / f"speech-{index}"
             stem.with_suffix(".json").write_text(
@@ -133,9 +144,10 @@ def build(args, folder, stack):
                 broll=broll,
                 tags=tags.get(name, Path(name).stem),
                 speech=rows,
+                audio=clip["has_audio"],
+                pictures=direction.pictures(clip["path"], 0, clip["duration_s"], vision),
             )
         )
-    library = media[len(clips) :]
     views = []
     for i, shot in enumerate(shots, 1):
         index = next(k for k, c in enumerate(clips) if c["path"] == shot["media_path"])
@@ -143,9 +155,15 @@ def build(args, folder, stack):
         start = shot["source_in_s"]
         end = start + shot["duration_s"]
         events = footage.scan(shot["media_path"], start, shot["duration_s"], models)
-        rows = [r for r in item["speech"] if r["start"] < end and r["end"] > start]
-        text = " ".join([shot["selection_reason"], item["tags"]] + [r["text"] for r in rows])
-        matches = footage.suggest(text, library, votes)
+        if "insert" in shot:
+            shot["insert"].setdefault("at", 0)
+            shot["insert"].setdefault("in", 0)
+        if "callout" in shot:
+            shot["callout"].setdefault("at", 0)
+            shot["callout"].setdefault("to", shot["callout"]["from"])
+        pics = [p for p in item["pictures"] if start <= p["at"] < end]
+        if not pics or not story_is_new:
+            pics = direction.pictures(shot["media_path"], start, shot["duration_s"], vision)
         views.append(
             dict(
                 source=index,
@@ -155,11 +173,45 @@ def build(args, folder, stack):
                 start=start,
                 seconds=shot["duration_s"],
                 events=events,
-                matches=matches,
+                transition=shot.get("transition", "cut"),
+                pictures=pics,
+                matches=[],
                 **{k: shot[k] for k in ("focus", "insert", "callout") if k in shot},
             )
         )
+    typography = spec.get("typography", "sans")
+    if typography not in ("sans", "serif", "bold"):
+        raise ValueError("Unknown caption type.")
+    if args.beats:
+        proposed, missing = direction.beat_sheet(
+            editorial.read_json(args.beats), views, media, vision.labels
+        )
+        (folder / "coverage.json").write_text(
+            json.dumps(dict(proposed=proposed, missing=missing), indent=2), encoding="utf-8"
+        )
+        if not missing:
+            (folder / "sequence.json").write_text(
+                json.dumps(dict(shots=proposed, typography=typography), indent=2), encoding="utf-8"
+            )
+        else:
+            print(f"Missing {len(missing)} visual beats. Review coverage.json before rendering.")
+    if args.alternatives:
+        for name, proposal in direction.drafts(views, media, args.fps, pacing).items():
+            (folder / f"{name}.json").write_text(
+                json.dumps(
+                    dict(
+                        shots=proposal,
+                        typography=typography,
+                        speech={m["clip"]: m["speech"] for m in media if m["speech"]},
+                    ),
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
     data = dict(
+        projectID=uuid.uuid4().hex,
+        typography=typography,
+        votes=votes,
         shots=views,
         media=media,
         roles=sorted(editorial.ROLES),
@@ -169,6 +221,9 @@ def build(args, folder, stack):
         retention=retention,
     )
     template = Path(__file__).with_name("studio.html").read_text(encoding="utf-8")
+    template = template.replace(
+        "__REVIEW_JS__", Path(__file__).with_name("studio_review.js").read_text(encoding="utf-8")
+    )
     payload = json.dumps(data, allow_nan=False).replace("<", "\\u003c")
     (folder / "index.html").write_text(template.replace("__STUDIO_DATA__", payload), encoding="utf-8")
 
@@ -177,6 +232,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--clips", nargs="+", required=True)
     parser.add_argument("--broll", nargs="+")
+    parser.add_argument("--vision", type=Path)
+    parser.add_argument("--concepts", type=Path)
+    parser.add_argument("--beats", type=Path)
+    parser.add_argument("--alternatives", action="store_true")
+    parser.add_argument(
+        "--montage", action="store_true", help="Allow visual trims of shots without marked speech."
+    )
     parser.add_argument("--out-dir", required=True, type=Path)
     parser.add_argument("--fps", type=float, default=24)
     parser.add_argument(
@@ -192,6 +254,12 @@ def main():
         parser.add_argument("--" + name, type=Path)
     parser.set_defaults(preferences=None, cutlist=None, max_duration=None, fx="none")
     args = parser.parse_args()
+    if args.beats and (not args.vision or not args.montage):
+        parser.error("Use --beats with --vision, --concepts and --montage for a separate visual sequence.")
+    if args.alternatives and not args.montage:
+        parser.error("Confirm visual-only material with --montage before proposing automatic trims.")
+    if bool(args.vision) != bool(args.concepts):
+        parser.error("Use --vision with --concepts.")
     if args.split_speakers and (not args.transcribe or args.diarize):
         parser.error("Use --split-speakers with --transcribe and without --diarize.")
     if args.diarize and not args.transcribe:

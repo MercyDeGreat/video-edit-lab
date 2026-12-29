@@ -168,6 +168,7 @@ def analyze_spectrum_and_dynamics(samples: np.ndarray, sr: int = 16000) -> Dict[
     return {
         "duration_s": round(duration_s, 2),
         "rms_dbfs": rms_dbfs,
+        "crest_db": round(peak_dbfs-rms_dbfs, 2),
         "peak_dbfs": peak_dbfs,
         "clipped_samples": clipped_samples,
         "speech_band_pct": round(100.0 * speech_e / total_energy, 1),
@@ -340,10 +341,18 @@ def evaluate_checks(
             f"{lra:.2f} LU. Clip too short for two independent 3 s windows. Check the mix by ear.")
     elif 4.0 <= lra <= 12.0:
         add("Dynamic Range (LRA)", "PASS", f"{lra:.2f} LU (healthy 4.0 to 12.0 LU cinema/social window)")
+    elif lra < 3.0:
+        # A steady programme can have intact transients. Compare like-for-like
+        # mono measurements before replacing the peak with the native channel peak.
+        crest = spectrum.get("crest_db")
+        if crest is not None and crest < 4:
+            add("Dynamic Range (LRA)", "FAIL", f"{lra:.2f} LU and low crest factor {crest:.1f} dB. Inspect limiting.")
+        else:
+            add("Dynamic Range (LRA)", "WARN", f"{lra:.2f} LU. Steady level. Listen for flattened transients.")
     elif 3.0 <= lra < 4.0 or 12.0 < lra <= 15.0:
         add("Dynamic Range (LRA)", "WARN", f"{lra:.2f} LU (tight or wide dynamic range)")
     else:
-        add("Dynamic Range (LRA)", "FAIL", f"{lra:.2f} LU (over-compressed/brickwalled or uncontrolled)")
+        add("Dynamic Range (LRA)", "FAIL", f"{lra:.2f} LU (wide level swings)")
 
     clipped = spectrum.get("clipped_samples", 0)
     if clipped == 0:

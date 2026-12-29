@@ -29,6 +29,10 @@ When the editor wants a visual timeline or a choice between takes, build a local
 
 Use a detected gesture or transcript match to locate footage. Confirm the action by watching it before covering a shot. Keep an important reaction in view. Check the close-up against the original sound. Treat retention changes as places to inspect. Only use a taste profile after the editor approves it. Never report blind preferences without actual returned ratings.
 
+For a visual montage, compare the source order with the action and detail drafts. Keep automatic trims away from unmarked dialogue. Use the optional local picture model with scene descriptions from the brief. Inspect missing beats and confirm any picture match in motion before choosing B-roll or an effect. Use only supplied sounds and listen for dialogue masking. A repeated angle may be essential evidence.
+
+Export the corrected story before closing Studio. For burned captions supply `--story-captions` with the saved story or use a separately approved SRT. Verify line breaks, font and timing in the final render. Local drafts and profiles can contain private details.
+
 ## Plan and render
 
 A story file names clips from the supplied input. Times are in seconds. A `dialogue` shot runs to the source end unless you specify `seconds`. Verify both the start and the end of each range against the source.
