@@ -403,6 +403,8 @@ def shot_requests(clips, story=None, cutlist=None):
     if not isinstance(rows, list) or not rows:
         raise ValueError("Supply a nonempty list of shots.")
     allowed = {"clip", "in", "seconds", "role", "why", "focus" if story else "reviews"}
+    if story:
+        allowed.update({"insert", "callout"})
     result = []
     for i, row in enumerate(rows, 1):
         if not isinstance(row, dict) or set(row) - allowed:
@@ -473,6 +475,7 @@ def plan_shots(clips, args, card, default_seconds, *, frame_shot=None):
             "selection_reason": reason,
             "reviews": row.get("reviews", []),
             **({"focus": row["focus"]} if "focus" in row else {}),
+            **{key: row[key] for key in ("insert", "callout") if key in row},
             "source_in_s": source,
             "source_duration_s": clip["duration_s"],
             "available_s": round(available, 6),

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Video Edit Lab · Blind review</title>
+  <style>
+    body {
+      margin: 0;
+      background: #101515;
+      color: #f4f4eb;
+      font:
+        15px/1.45 system-ui,
+        sans-serif;
+    }
+    main {
+      width: min(1024px, 92vw);
+      margin: 32px auto;
+    }
+    h1 {
+      margin: 4px 0;
+      font-size: clamp(26px, 4vw, 44px);
+      letter-spacing: -0.04em;
+    }
+    p {
+      color: #b5c4c2;
+    }
+    small {
+      color: #f5ad7b;
+      letter-spacing: 0.2em;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+      gap: 16px;
+    }
+    section {
+      background: #1c2222;
+      border-radius: 15px;
+      overflow: hidden;
+      padding: 0 18px 14px;
+    }
+    video {
+      display: block;
+      margin: 0 -18px;
+      width: calc(100% + 36px);
+      aspect-ratio: 16/9;
+      background: black;
+    }
+    label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 9px;
+    }
+    input,
+    select,
+    button {
+      font: inherit;
+      border: 1px solid #586564;
+      border-radius: 8px;
+      background: #121818;
+      color: inherit;
+      padding: 8px;
+      max-width: 52%;
+    }
+    button {
+      background: #ffab76;
+      color: #101515;
+      padding: 11px 20px;
+      font-weight: bold;
+      cursor: pointer;
+      max-width: 100%;
+    }
+    h2 {
+      font-size: 21px;
+    }
+  </style>
+  <main>
+    <small>VIDEO EDIT LAB / BLIND REVIEW</small>
+    <h1>Which cut tells it better?</h1>
+    <p>
+      Watch both at the same volume. Score each from 1 (poor) to 5 (excellent). Each score stays on this device
+      until you share your file.
+    </p>
+    <form>
+      <div id="cuts" class="grid"></div>
+      <p>Use a different alias for each reviewer. Save your scores and give the CSV to the editor.</p>
+      <label style="max-width: 360px"
+        >Reviewer alias<input id="who" required pattern="[a-zA-Z0-9_]{1,32}" placeholder="e.g. viewer_07"
+      /></label>
+      <button type="submit">Save scores ↓</button>
+    </form>
+  </main>
+  <script>
+    const criteria = __CRITERIA__;
+    const form = document.querySelector("form");
+    function add(parent, tag, text) {
+      const e = document.createElement(tag);
+      e.textContent = text;
+      parent.append(e);
+      return e;
+    }
+    for (const [i, id] of ["A", "B"].entries()) {
+      const box = add(document.getElementById("cuts"), "section", "");
+      const video = add(box, "video", "");
+      video.controls = true;
+      video.playsInline = true;
+      video.src = ["__CLIP_A__", "__CLIP_B__"][i];
+      video.onplay = () =>
+        document.querySelectorAll("video").forEach((v) => {
+          if (video !== v) v.pause();
+        });
+      add(box, "h2", "Cut " + id);
+      for (const key of criteria) {
+        const label = add(box, "label", key[0].toUpperCase() + key.slice(1));
+        const select = add(label, "select", "");
+        select.name = id + key;
+        select.required = true;
+        select.add(new Option("Rate", ""));
+        for (let j = 1; j <= 5; j++) select.add(new Option(j, j));
+      }
+      for (const [key, title] of [
+        ["timestamp", "Time"],
+        ["note", "What stood out?"],
+      ]) {
+        const input = add(add(box, "label", title), "input", "");
+        input.name = id + key;
+        input.maxLength = 300;
+      }
+    }
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const data = new FormData(form),
+        alias = document.getElementById("who").value;
+      const keys = [...criteria, "timestamp", "note"];
+      const csv = (value) =>
+        '"' +
+        String(value)
+          .replace(/^\s*[=+@-]/, "'$&")
+          .replace(/"/g, '""') +
+        '"';
+      const rows = [
+        ["reviewer", "cut", ...keys],
+        ...["A", "B"].map((id) => [alias, id, ...keys.map((k) => data.get(id + k))]),
+      ];
+      const a = document.createElement("a");
+      a.download = "review-" + alias + ".csv";
+      a.href = URL.createObjectURL(
+        new Blob([rows.map((r) => r.map(csv).join(",")).join("\r\n") + "\r\n"], { type: "text/csv" }),
+      );
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    };
+  </script>
+</html>

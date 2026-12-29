@@ -6,6 +6,12 @@ Created by [@MercyDeGreat](https://github.com/MercyDeGreat).
 
 Say the same sentence into two microphones. The words match, but the difference in sound is the whole point. Video Edit Lab keeps both recordings by default and marks the pair in the paper edit and timeline. You can confirm a retake by its source number. [Try the two-sample test](benchmarks/README.md).
 
+## Edit in the browser
+
+[Open Studio with the sample footage](scripts/STUDIO.md). Inspect the action, change the order, trim the cut and place a close-up without losing the original sound. Export the story to render against the full-resolution files. Studio runs locally and includes optional speech, pose and audience-retention tools.
+
+![Video Edit Lab Studio showing a floorwork clip, a two-shot timeline and sampled moments](examples/studio.jpg)
+
 ## Three edits from the camera footage
 
 ![A dancer shifting onto one hand, a close-up of coffee pouring and a subtitled interview](examples/footage-check.jpg)
@@ -129,12 +135,15 @@ These are earlier examples. Their measurements describe those particular edits. 
 Click any section below to inspect the full technical toolkit.
 
 <details>
-<summary><strong>15 Python files (scripts/)</strong></summary>
+<summary><strong>18 Python files (scripts/)</strong></summary>
 
 Full copy-paste commands live in [scripts/README.md](scripts/README.md).
 
 | Script | What it does |
 |---|---|
+| [scripts/studio.py](scripts/studio.py) | Build a local timeline with playable previews and downloadable decisions. |
+| [scripts/footage.py](scripts/footage.py) | Sample movement, transcribe speech and rank cutaway descriptions. |
+| [scripts/inserts.py](scripts/inserts.py) | Validate shot-relative inserts and animate two-point callouts. |
 | [scripts/editorial.py](scripts/editorial.py) | Save or undo local preferences and explain the choices behind each edit. |
 | [scripts/cut_review.py](scripts/cut_review.py) | Plan framing, soften audio joins and check the rendered cut points. |
 | [scripts/doctor.py](scripts/doctor.py) | **Setup check** verifies Python, `ffmpeg`, `ffprobe`, and the Python packages, lists optional extras (OpenTimelineIO, Whisper, Node.js, Chrome) with one-line install hints, and supports `--json`. |
