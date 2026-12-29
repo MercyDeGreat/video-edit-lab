@@ -18,7 +18,7 @@ High-retention 9:16 active-speaker podcast clip with energy-grouped captions, 15
 | **True Peak Ceiling** | <= -1.5 dBTP |
 | **Loudness Range (LRA)** | 5.0 to 7.5 LU |
 | **Beat / Rhythm Alignment** | Speech-cadence led (cut on speaker turn + 100 ms J-cut reaction lead) |
-| **LUT Preset** | `log_to_rec709_clean` |
+| **LUT Preset** | `none` |
 
 ### Color Palette
 - **Background:** `#101114`
@@ -34,35 +34,29 @@ High-retention 9:16 active-speaker podcast clip with energy-grouped captions, 15
 
 1. Extract a self-contained 30 to 60s story arc that opens on a curiosity-gap claim or emotional reaction in the first 2 seconds (never 'Welcome back to the podcast').
 2. Reframe 16:9 multi-cam footage to 9:16 with face-centered active-speaker crops, cutting to a clean 50/50 vertical 2-up split during crosstalk or strong reactions.
-3. Generate word-timed captions grouped by vocal energy (2 to 3 words on heated moments, 3 to 5 words conversational), breaking on every >= 150 ms pause and hard-killing exiting groups.
-4. Place captions at 66 to 70% frame height (Y 1265 to 1345 px) with background-aware contrast and a subtle warm gold active-word highlight.
+3. Time a cue to each phrase on the finished timeline.
+4. Check the captions with the app controls visible.
 5. De-reverb and level both microphones to -14.0 LUFS, then verify speech clarity with mix_listen_qa.py.
 
 ---
 
 ## 3. Caption & Typography Spec
 
-- **Headline Font:** Plus Jakarta Sans (700 Bold active word, 600 SemiBold base caption)
+- **Headline Font:** Plus Jakarta Sans (regular captions)
 - **Body Font:** DM Sans
 - **Mono / Accent Font:** IBM Plex Mono
 - **Casing:** Sentence case (easier to scan at 360px phone width than ALL CAPS walls)
-- **Typography Notes:** Never use neon green/cyan pill boxes behind words; use clean single-color highlight + crisp dark outline/shadow.
+- **Typography Notes:** Place names and context in clear space.
 
 ### Caption Look
-- **Captions Enabled by Default:** Yes
-- **Font / Weight / Size (1080p):** Plus Jakarta Sans, 700, 62 px
-- **Base / Highlight Color:** `#FFFFFF` / `#F5C451`
-- **Letter Spacing / Line Height:** `-0.01em` / `1.12`
-- **Shadow:** `0 4px 14px rgba(0,0,0,0.75)`
-- **Alignment & Safe Zone:** center, 66 to 70% height (Y 1265 to 1345 px on 1080x1920, clear of TikTok/Reels/Shorts UI)
-- **Grouping & Pause Break:** 3 to 5 words conversational (2 to 3 words on high-energy punchlines); break on pauses >= 150 ms
-- **Exit Behavior:** Hard-kill exiting caption group immediately; zero lingering fade overlap
+
+Supply a plain UTF-8 SRT file with `--captions`. Break on complete spoken phrases. Keep the speaker’s wording and qualifiers. Use sentence case, white type and a thin dark outline. Check the longest line on a phone. Keep labels away from the mouth, hands and any controls in the demonstration.
 
 ---
 
 ## 4. Motion & Transitions
 
-- **Arrival Easing:** `Instant word highlight or 2-frame crisp opacity/scale settle (1.0 -> 1.04 max)`
+- **Arrival Easing:** Cut directly to each phrase.
 - **Exit Easing:** `Hard-kill on group exit`
 - **Element Overlap:** 0% between caption groups
 - **Landed State:** Dead still; never shake, bounce, or jitter captions
@@ -111,7 +105,7 @@ High-retention 9:16 active-speaker podcast clip with energy-grouped captions, 15
 
 **From the terminal:**
 ```bash
-python3 scripts/run_pipeline.py --clips ./podcast_16x9.mp4 --aspect 9:16 --fps 30 --lut-preset log_to_rec709_clean --target-lufs -14.0 --max-duration 45 --out-dir ./out_podcast_clip
+python3 scripts/run_pipeline.py --clips ./podcast_16x9.mp4 --aspect 9:16 --fps 30 --lut-preset none --target-lufs -14.0 --max-duration 45 --out-dir ./out_podcast_clip
 ```
 
 ---

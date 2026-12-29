@@ -289,3 +289,104 @@ def inspect_joins(master, shots, fps, out):
     report = {"fps": fps, "joins": joins, "flagged": sum(bool(row["flags"]) for row in joins)}
     (out / "cut_review.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
+
+
+def title_space(samples, vertical=False, captions=False):
+    """Use one stable position for the complete title, including shots across a cut."""
+    if not samples:
+        raise ValueError("Cannot sample the title interval.")
+    candidates = []
+    for top in (False, True):
+        if captions and not top:
+            continue
+        for right in (False, True):
+            if vertical and right:
+                continue
+            x = 0.53 if right else 0.06
+            y = 0.12 if top else (0.68 if vertical else 0.75)
+            w, h = (0.79, 0.15) if vertical else (0.41, 0.17)
+            levels, costs = [], []
+            previous = None
+            for image, faces in samples:
+                rows, cols = image.shape[:2]
+                region = image[int(y * rows) : int((y + h) * rows), int(x * cols) : int((x + w) * cols)]
+                gray = cv2.cvtColor(region, cv2.COLOR_BGR2GRAY)
+                levels.append(float(gray.mean()))
+                face = any(a < x + w and a + c > x and b < y + h and b + d > y for a, b, c, d in faces)
+                motion = 0 if previous is None else cv2.absdiff(gray, previous).mean()
+                costs.append(
+                    500 * face
+                    + float(gray.std())
+                    + float(motion) * 0.6
+                    + cv2.Canny(gray, 60, 140).mean() * 0.4
+                )
+                previous = gray
+            score = max(costs) * 0.6 + np.mean(costs) * 0.4 + np.std(levels) * 0.4
+            candidates.append(
+                (
+                    score,
+                    dict(
+                        position=("top" if top else "bottom") + ("-right" if right else "-left"),
+                        dark_ink=bool(np.median(levels) > 150),
+                        backing=bool((min(levels) < 155 and max(levels) > 100) or max(costs) > 60),
+                        samples=len(samples),
+                        face_risk=bool(max(costs) >= 500),
+                    ),
+                )
+            )
+    return min(candidates, key=lambda item: item[0])[1]
+
+
+def plan_title(shots, start, duration, vertical, captions):
+    size = (216, 384) if vertical else (384, 216)
+    samples = []
+    for shot in shots:
+        left = max(0, start - shot["timeline_in_s"])
+        right = min(shot["duration_s"], start + duration - shot["timeline_in_s"])
+        if right <= left:
+            continue
+        cmd = [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-ss",
+            str(shot["source_in_s"]),
+            "-i",
+            str(shot["media_path"]),
+            "-an",
+            "-vf",
+            scale_filter(shot, *size) + f",trim=start={left}:end={right},setpts=PTS-STARTPTS,fps=4:round=up",
+            "-frames:v",
+            str(math.ceil(4 * (right - left))),
+            "-pix_fmt",
+            "bgr24",
+            "-f",
+            "rawvideo",
+            "-",
+        ]
+        raw = subprocess.check_output(cmd)
+        for frame in np.frombuffer(raw, np.uint8).reshape((-1, size[1], size[0], 3)):
+            samples.append((frame, _faces(frame)))
+    return title_space(samples, vertical, captions)
+
+
+def repeated_views(shots, folder):
+    """Compare start, middle and end previews even when the file names differ."""
+    seen = []
+    warnings = []
+    for index, shot in enumerate(shots, 1):
+        if not shot.get("preview"):
+            continue
+        strip = cv2.imread(str(folder / shot["preview"]), cv2.IMREAD_GRAYSCALE)
+        if strip is None:
+            continue
+        thumb = cv2.resize(strip, (72, 16), interpolation=cv2.INTER_AREA)
+        for other, earlier in seen:
+            delta = cv2.absdiff(thumb, earlier).reshape(16, 3, 24).mean(axis=(0, 2))
+            if np.count_nonzero(delta < 8) >= 2:
+                warnings.append(
+                    f"Shots {other} and {index} look alike. Keep both for a comparison or callback, otherwise check for reused footage."
+                )
+                break
+        seen.append((index, thumb))
+    return warnings

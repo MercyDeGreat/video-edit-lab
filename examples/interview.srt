@@ -1,0 +1,15 @@
+1
+00:00:00,040 --> 00:00:01,680
+I have a leadership role
+
+2
+00:00:01,680 --> 00:00:04,670
+in managing conflicts inside the project.
+
+3
+00:00:04,670 --> 00:00:06,840
+I try to mediate disputes
+
+4
+00:00:06,840 --> 00:00:08,530
+and try to help editors.

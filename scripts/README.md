@@ -1,6 +1,14 @@
 # Video Edit Lab command line
 
-Use `run_pipeline.py --no-music` with your usual input and output arguments to skip automatic music selection. With no source audio or music the pipeline verifies silence and requests review. The transcript-free rough cut requires an audio track with detectable activity.
+Source sound is the default. Use `--music song.wav` for a specific bed or `--auto-music` for library selection. Existing `--no-music` commands remain valid. With no source audio or music the pipeline verifies silence and requests review. The transcript-free rough cut requires an audio track with detectable activity.
+
+## Titles, captions and repeated shots
+
+A single clip without a style, reference or edit plan now plays through unless limited by `--max-duration`. With `--plan-only`, the preview compares small grayscale strips and flags similar views in `edit_decisions.md`. Review these by eye. No shots are dropped because they look alike.
+
+For `--title`, the planner samples the framed source at four frames per second during the title. It picks one position for the full hold using visible faces, texture, movement and light. Default type switches between light and dark. Room Tone and Field Test keep their own colors. Review fast motion, long titles and footage with graphics because detection can miss them. Sampling precedes kinetic effects and final grading.
+
+`--captions speech.srt` burns numbered plain UTF-8 SubRip cues into the MP4 with FFmpeg's subtitles filter. Use final timeline times with millisecond commas, one or two lines per cue, no markup and no overlapping cues. Check line wrapping at the target aspect ratio. Captions stay separate from editable timeline exports. When both captions and a title are present the title stays in the upper area.
 
 ## Setup
 
@@ -95,7 +103,7 @@ A rejection suppresses that automatic effect for that role on later runs using t
 
 ## 0. Master pipeline (`run_pipeline.py`)
 
-The pipeline probes raw clips, extracts pacing/BPM from an optional reference video, selects an unused BPM-matched music bed from the persistent library (`--exclude-recent 3`), builds an optional 3D `.cube` LUT, exports editable 7-track `.otio`/`.fcpxml`/`.edl` timelines, renders an optional ProRes 4444 alpha editorial lower-third, masters a Rec.709 2-pass `-14.0 LUFS` (`<= -1.5 dBTP`) MP4, and runs `audit_master.py`, `mix_listen_qa.py`, and `compare_reference.py` into a unified `pipeline_report.md` when applicable.
+The pipeline probes raw clips, extracts pacing/BPM from an optional reference video, optionally selects an unused BPM-matched music bed with `--auto-music` from the persistent library (`--exclude-recent 3`), builds an optional 3D `.cube` LUT, exports editable 7-track `.otio`/`.fcpxml`/`.edl` timelines, renders an optional ProRes 4444 alpha editorial lower-third, masters a Rec.709 2-pass `-14.0 LUFS` (`<= -1.5 dBTP`) MP4, and runs `audit_master.py`, `mix_listen_qa.py`, and `compare_reference.py` into a unified `pipeline_report.md` when applicable.
 
 ```bash
 python3 scripts/run_pipeline.py \

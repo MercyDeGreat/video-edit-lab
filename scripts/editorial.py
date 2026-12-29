@@ -437,6 +437,10 @@ def plan_shots(clips, args, card, default_seconds, *, frame_shot=None):
             seconds = number(row["seconds"], 1 / fps - 1e-5)
             if seconds > available + 1 / fps:
                 raise ValueError(f"{clip['name']}: requested range exceeds the source.")
+        elif (len(requests) == 1 and not args.story and not args.cutlist and not card
+              and not getattr(args, "reference", None)):
+            seconds = available
+            reason = "Keep the full single take unless a range or duration cap is supplied."
         elif role == "dialogue" or (
             not args.story and card.get("id") in {"editorial-talking-head", "podcast-vertical-clip"}
         ):

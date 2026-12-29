@@ -6,6 +6,22 @@ Created by [@MercyDeGreat](https://github.com/MercyDeGreat).
 
 Say the same sentence into two microphones. The words match, but the difference in sound is the whole point. Video Edit Lab keeps both recordings by default and marks the pair in the paper edit and timeline. You can confirm a retake by its source number. [Try the two-sample test](benchmarks/README.md).
 
+## Three edits from the camera footage
+
+![A dancer shifting onto one hand, a close-up of coffee pouring and a subtitled interview](examples/footage-check.jpg)
+
+The dancer needs the floor in view. The pour needs the center clear. The interview needs enough time to read the sentence. These frames come from three new renders of excerpts from demos 05, 07 and 08. The original showcase remains below for comparison.
+
+Run `bash examples/footage-check.sh` after setup with Chromium and FFmpeg with libass. The [script](examples/footage-check.sh) crops out the old demo labels and subtitles, holds the first clear interview frame over a black transition and uses [manually timed captions](examples/interview.srt). The waterfall and coffee cut already exists in the source. The script prints a new output directory and returns a nonzero status if any render fails QA.
+
+| Check | What happened |
+|---|---|
+| Dance | The single take runs 94 frames. Dark type sits above the action on the light wall. |
+| Waterfall and coffee | The Room Tone title stays in one corner across the change of scene. |
+| Interview | 205 frames with four phrase captions, no keyword animation and no automatic color conversion. |
+
+All three outputs had zero clipped samples. The two shorter clips triggered duration warnings. The interview failed the mix check at 0.9 LU loudness range, the same as the input. Listen to the speech before deciding whether to remix. Whisper was disabled for these checks.
+
 ## Try an edit with the included footage
 
 You'll need Python 3.10+, FFmpeg and ffprobe. Run these commands from the repository root. On Windows, use `python` if your launcher doesn't provide `python3`.
