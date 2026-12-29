@@ -8,7 +8,7 @@ Say the same sentence into two microphones. The words match, but the difference 
 
 ## Edit in the browser
 
-[Open Studio with the sample footage](scripts/STUDIO.md). Inspect the action, change the order, trim the cut and place a close-up without losing the original sound. Export the story to render against the full-resolution files. Studio runs locally and includes optional speech, pose and audience-retention tools.
+[Open Studio with the sample footage](scripts/STUDIO.md). Inspect the action, change the order, trim the cut and place a close-up without losing the original sound. Export the story to render against the full-resolution files. Studio saves a browser recovery draft and exports corrected speech with the story. Try [three cuts of the same footage](scripts/STUDIO.md#compare-cuts) or [find a cutaway by picture](scripts/STUDIO.md#match-the-picture). The [20-clip test](benchmarks/README.md#real-footage) explains what was measured.
 
 ![Video Edit Lab Studio showing a floorwork clip, a two-shot timeline and sampled moments](examples/studio.jpg)
 

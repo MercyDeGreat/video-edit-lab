@@ -158,7 +158,10 @@ class TimingTests(unittest.TestCase):
 
         self.assertEqual(verdict(3.5), "WARN")
         self.assertEqual(verdict(3.5, 100), "FAIL")
-        self.assertEqual(verdict(60), "FAIL")
+        self.assertEqual(verdict(60), "WARN")
+        self.assertEqual(verdict(60, 100), "FAIL")
+        flat = dict(duration_s=60, clipped_samples=0, crest_db=2.8)
+        self.assertEqual(mix_listen_qa.evaluate_checks(levels, flat, {}, -14, -1.5)[0], "FAIL")
 
     def test_twenty_short_cuts_agree_in_all_formats(self):
         spans = [(round(i * 0.51, 3), round(i * 0.51 + 0.48, 3)) for i in range(20)]

@@ -29,9 +29,11 @@ from typing import Any, Dict, List, Optional, Tuple
 
 
 if __package__:
-    from . import cut_review, editorial, inserts
+    from . import cut_review, editorial, inserts, direction, footage
 else:
     import cut_review
+    import direction
+    import footage
     import editorial
     import inserts
 
@@ -421,6 +423,8 @@ def render_master(
     captions: Optional[Path] = None,
     broll=(),
     motion=(),
+    sound_cues=(),
+    typography="sans",
 ) -> Dict[str, Any]:
     """Assemble video timeline, grade, alpha composite, mix audio, and 2-pass -14 LUFS master."""
     tmp_dir = Path(tempfile.mkdtemp(prefix="vel_pipe_render_"))
@@ -484,6 +488,16 @@ def render_master(
             curr_v = f"inserted{i}"
             next_idx += 1
 
+        # Fade the composite picture, including inserts. Keep the timeline length.
+        for i, seg in enumerate(segments):
+            if seg.get("transition") == "dip":
+                end = seg["timeline_in_s"] + seg["duration_s"]
+                span = min(0.2, seg["duration_s"] / 2)
+                # Limit each fade to this shot. Later pictures must stay visible.
+                v_filters.append(f"[{curr_v}]fade=t=out:st={end-span:.6f}:d={span:.6f}:"
+                                 f"enable='gte(t,{end-span:.6f})*lt(t,{end-0.5/fps:.6f})'[dip{i}]")
+                curr_v = f"dip{i}"
+
         if lut_path and lut_path.exists():
             escaped_lut = escape_ffmpeg_filter_path(lut_path)
             v_filters.append(f"[{curr_v}]lut3d=file='{escaped_lut}'[vlut]")
@@ -507,7 +521,9 @@ def render_master(
             shutil.copyfile(captions, local)
             margin = 52 if height > width else 24
             size = 11 if height > width else 17
-            css = (f"FontName=DejaVu Sans,FontSize={size},Bold=0,PrimaryColour=&H00FFFFFF,"
+            font = "DejaVu Serif" if typography == "serif" else "DejaVu Sans"
+            bold = -1 if typography == "bold" else 0
+            css = (f"FontName={font},FontSize={size},Bold={bold},PrimaryColour=&H00FFFFFF,"
                    f"OutlineColour=&H50000000,Outline=0.85,Shadow=0,Alignment=2,MarginV={margin}")
             v_filters.append(
                 f"[{curr_v}]subtitles=filename='{escape_ffmpeg_filter_path(local)}':force_style='{css}'[captioned]"
@@ -619,6 +635,12 @@ def render_master(
                 "-c:a", "pcm_s24le", str(raw_mix),
             ], check=True)
             mix_mode = "silent_track"
+
+        if sound_cues:
+            enhanced = tmp_dir / "enhanced.wav"
+            direction.mix_cues(raw_mix, enhanced, sound_cues)
+            raw_mix = enhanced
+            mix_mode = "scene_sound" if mix_mode == "silent_track" else mix_mode + "_scene_sound"
 
         # 3. 2-Pass EBU R128 loudnorm (-14.0 LUFS, TP=-1.8 dBTP headroom for AAC inter-sample peaks, LRA=7.0 LU)
         tp_target = -2.2
@@ -788,6 +810,9 @@ def main() -> int:
     parser.add_argument("--max-duration", type=float, help="Optional maximum total edit duration in seconds")
     parser.add_argument("--target-lufs", type=float, default=-14.0, help="Target integrated loudness in LUFS (default: -14.0)")
     parser.add_argument("--fx", default="none", help="Optional kinetic FX via kinetic_fx.py: none, auto, or comma-separated (velocity_ramp,punch_zoom,impact_shake,flash_hit,directional_blur)")
+    parser.add_argument("--story-captions", action="store_true", help="Burn corrected speech saved in a Studio story")
+    parser.add_argument("--sound-map", type=Path, help="Explicit room and action sounds for visual cues")
+    parser.add_argument("--vision", type=Path, help="Local CLIP folder for the sound map")
     parser.add_argument("--no-whisper", action="store_true", help="Pass --no-whisper to mix_listen_qa.py")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--story", type=Path, help="Ordered shots with roles, reasons and optional source ranges")
@@ -887,7 +912,26 @@ def main() -> int:
     try:
         assets = [probe_media(p) for p in discover_clips(args.broll)] if args.broll else []
         broll, motion = inserts.plan(segments, assets, fps)
-    except (ValueError, KeyError, TypeError, OSError) as exc:
+        spec = editorial.read_json(args.story) if args.story else {}
+        typography = spec.get("typography", "sans")
+        if typography not in ("sans", "serif", "bold"):
+            parser.error("Unknown caption type.")
+        if args.story_captions:
+            if args.captions or not args.story:
+                parser.error("Use --story-captions with --story and without --captions.")
+            args.captions = out_dir / "story-captions.srt"
+            footage.write_srt(args.captions, direction.timeline_cues(spec, segments))
+        sound_cues = []
+        if bool(args.sound_map) != bool(args.vision):
+            parser.error("Use --sound-map and --vision together.")
+        if args.sound_map:
+            rules = editorial.read_json(args.sound_map)
+            if not isinstance(rules, list) or not all(isinstance(r, dict) and isinstance(r.get("scene"), str) for r in rules):
+                parser.error("Invalid scene list.")
+            vision = direction.Vision(args.vision, [r["scene"] for r in rules])
+            sound_cues = direction.sound_plan(segments, args.sound_map, vision)
+            (out_dir / "sound-cues.json").write_text(json.dumps(sound_cues, indent=2), encoding="utf-8")
+    except (ValueError, KeyError, TypeError, OSError, ImportError) as exc:
         parser.error(str(exc))
     if args.captions:
         validate_captions(args.captions, total_duration, parser)
@@ -908,6 +952,8 @@ def main() -> int:
             parser.error(str(exc))
     editorial.write_decisions(out_dir, segments, args.style)
     with (out_dir / "edit_decisions.md").open("a", encoding="utf-8") as notes:
+        for cue in sound_cues:
+            notes.write(f"\n{cue['kind']} sound {Path(cue['path']).name} at {cue['at']:.2f}s for {cue['scene']}.\n")
         for item in broll:
             notes.write(f"\nInsert {Path(item['media_path']).name} at {item['timeline_in_s']:.2f}s for {item['duration_s']:.2f}s.\n")
         for cue in motion:
@@ -1124,6 +1170,8 @@ def main() -> int:
         captions=args.captions,
         broll=broll,
         motion=motion,
+        typography=typography,
+        sound_cues=sound_cues,
     )
     editorial.verify_frames(master_path, segments, fps)
     review = cut_review.inspect_joins(master_path, segments, fps, out_dir)

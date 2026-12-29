@@ -191,7 +191,7 @@ python3 scripts/render_motion_alpha.py \
 
 ## 7. Final-Mix Speech Listen-Back & Loudness QA (`mix_listen_qa.py`)
 
-[EBU R 128 S1](https://tech.ebu.ch/files/live/sites/tech/files/shared/r/r128s1.pdf) explains why loudness range is unreliable on short clips. This project treats LRA as a warning below six seconds, when even two non-overlapping three-second windows are unavailable. Integrated loudness, peak and clipping checks still apply.
+[EBU R 128 S1](https://tech.ebu.ch/files/live/sites/tech/files/shared/r/r128s1.pdf) explains why loudness range is unreliable on short clips. This project treats LRA as a warning below six seconds, when even two non-overlapping three-second windows are unavailable. For longer clips an LRA under 3 LU prompts a listening check. A simultaneous mono peak-to-RMS gap below 4 dB fails this project's mix check. These are review thresholds and do not establish the cause of compression. Integrated loudness, peak and clipping checks still apply.
 
 Audits rendered video/audio mixes for EBU R128 broadcast loudness (LUFS, True Peak, LRA), speech-band (300 to 3400 Hz) vs rumble (<150 Hz) and harshness (>6000 Hz) balance, digital clipping, silence gaps, and runs a local `faster-whisper` listen-back pass to catch music/SFX masking dialogue and compute optional script WER.
 

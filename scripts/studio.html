@@ -292,7 +292,8 @@
   <main>
     <section>
       <div id="stage">
-        <video id="main" preload="auto" playsinline></video><video id="cutaway" hidden muted playsinline></video>
+        <video id="main" preload="auto" playsinline></video
+        ><video id="cutaway" hidden muted playsinline></video>
         <div id="pin" hidden><span></span></div>
       </div>
       <input aria-label="Timeline position" id="scrub" type="range" min="0" value="0" step=".001" />
@@ -325,12 +326,29 @@
     <aside>
       <h3 id="ident"></h3>
       <h2 id="name"></h2>
+      <p id="observations" role="status"></p>
       <div class="row">
         <label>Start (s)<input type="number" step="any" min="0" id="start" /></label
         ><label>End (s)<input type="number" step="any" min="0" id="end" /></label>
       </div>
       <label>Role<select id="role"></select></label>
       <label>Why this shot<textarea rows="2" id="why"></textarea></label>
+      <div class="row">
+        <label
+          >End of shot<select id="transition">
+            <option value="cut">Cut</option>
+            <option value="dip">Dip to black</option>
+          </select></label
+        >
+        <label
+          >Caption type · sequence<select id="type">
+            <option value="sans">Sans</option>
+            <option value="serif">Serif</option>
+            <option value="bold">Bold</option>
+          </select></label
+        >
+      </div>
+      <button id="style" hidden>Apply approved look</button>
       <p id="learn"></p>
       <button id="use" hidden>Apply preferred timing</button>
       <details open>
@@ -363,7 +381,8 @@
             ><label>Start Y<input id="y1" type="number" /></label>
           </div>
           <div class="row">
-            <label>End X<input id="x2" type="number" /></label><label>End Y<input id="y2" type="number" /></label>
+            <label>End X<input id="x2" type="number" /></label
+            ><label>End Y<input id="y2" type="number" /></label>
           </div>
         </div>
       </details>
@@ -374,7 +393,9 @@
     </aside>
   </main>
   <footer>
-    <span>Local project · full source previews included</span><span>Edits stay in this tab until exported.</span>
+    <span>Local project · full source previews included</span
+    ><label><input id="autosave" type="checkbox" checked /> Save draft locally · uncheck to clear</label>
+    <span id="recovery" role="status">Export story to keep a portable copy.</span>
   </footer>
   <script type="application/json" id="project">
     __STUDIO_DATA__
@@ -463,8 +484,10 @@
       )
         return "Use a plain label and positions from 0 to 100.";
     }
+    __REVIEW_JS__;
     function remember() {
-      undo.push(structuredClone({ shots, index, edits }));
+      dirty = true;
+      undo.push(structuredClone(snapshot()));
       if (undo.length > 60) undo.shift();
       $("undo").disabled = false;
     }
@@ -577,10 +600,9 @@
           sync();
         };
       }
-      const rec = s.matches[0];
-      $("suggest").textContent = rec
-        ? "Suggested " + rec.clip + " · " + rec.match.join(", ")
-        : "No matching description. Keep the source or choose a shot.";
+      suggestions();
+      review();
+      persist();
       const a = s.insert;
       field("insert", a?.clip || "");
       show("insertEdit", !!a);
@@ -609,9 +631,19 @@
           sync();
         };
         const area = el($("transcript"), "textarea", edits[key] ?? r.text);
-        area.onchange = () => {
-          remember();
+        let recorded = false;
+        area.oninput = () => {
+          if (!recorded) {
+            remember();
+            recorded = true;
+          }
           edits[key] = area.value.trim();
+          dirty = true;
+          suggestions();
+          persist();
+        };
+        area.onblur = () => {
+          recorded = false;
         };
       });
       sync();
@@ -638,7 +670,8 @@
     };
     $("undo").onclick = () => {
       if (undo.length) {
-        ({ shots, index, edits } = undo.pop());
+        restore(undo.pop());
+        dirty = true;
         select(index);
       }
     };
@@ -706,7 +739,8 @@
       change((s) => {
         const clip = $("insert").value;
         if (!clip) delete s.insert;
-        else s.insert = { clip, in: 0, at: 0, seconds: frame(Math.min(1.5, s.seconds, byName(clip).duration)) };
+        else
+          s.insert = { clip, in: 0, at: 0, seconds: frame(Math.min(1.5, s.seconds, byName(clip).duration)) };
       });
     for (const [id, k] of [
       ["at", "at"],
@@ -756,12 +790,15 @@
         if (error) return status(error);
       }
       save("story.json", {
+        speech: speechForStory(),
+        typography,
         shots: shots.map((s) => ({
           clip: media[s.source].clip,
           in: s.start,
           seconds: s.seconds,
           why: s.why,
           role: s.role,
+          transition: s.transition,
           focus: s.focus,
           insert: s.insert,
           callout: s.callout,
@@ -769,9 +806,11 @@
       });
     };
     $("approve").onclick = () => {
+      const batch = project.projectID + "-" + Date.now();
+      for (const s of shots) s.matches = matches(s);
       const approved = shots.map((s) => ({
-        role: s.role,
-        seconds: s.seconds,
+        ...signature(s),
+        batch,
         offered: [...new Set(s.matches.flatMap((r) => r.match))],
         chosen: s.matches.find((r) => r.clip === s.insert?.clip)?.match || [],
       }));
@@ -812,6 +851,7 @@
         $("play").click();
       }
     };
+    recover();
     select(0);
     tick();
   </script>

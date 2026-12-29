@@ -66,3 +66,22 @@ Before revealing the key, run `python3 benchmarks/tally.py out/pair-01/review/sc
 Both local dialogue renders ran for 288 frames. The black-frame warning matched the source in both. Those measurements do not establish a viewer preference. No human ratings are included.
 
 Use [the browser scorecard](../scripts/STUDIO.md#blind-comparison) to collect CSV ratings. Add `--embed` to blind_review.py to package both short clips in one local page.
+
+## Real footage
+
+The [UCF101 subset](https://huggingface.co/datasets/sayakpaul/ucf101-subset) provides a small repeatable action test. Download the subset archive separately and follow the [local model setup](../scripts/STUDIO.md#match-the-picture). The test reads the archive directly and keeps footage, weights and outputs outside the repository.
+
+```sh
+python3 benchmarks/real_footage.py --archive UCF101_subset.tar.gz --vision clip --out out/action-test
+```
+
+The test takes the first clip in each of the first two distinct test groups per class, sorted by filename. It replaces filenames with numbers, supplies ten possible scene descriptions, and scores the majority label. It checks coverage, order and frame counts and decodes the three MP4s with FFmpeg. Open `results.json` for the original clip IDs, predictions and durations.
+
+| Local check | Observed |
+|---|---|
+| Majority label | 19 of 20 matched. Basketball clip g02 c02 was called a dunk. |
+| Full sequence | 2,264 frames |
+| Movement-focused cut | 733 frames |
+| Detail cut | 1,234 frames |
+
+All three test renders used 384 × 216 at 24 fps. This is a technical smoke test on a small, known set of actions. It cannot measure story quality or viewer preference. For independent review, use the blind comparison procedure above and collect actual votes. Keep test footage private.
