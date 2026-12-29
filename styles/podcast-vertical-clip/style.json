@@ -21,35 +21,35 @@
     "primary_text": "#FFFFFF",
     "accent": "#F5C451",
     "secondary_accent": "#D4D4D8",
-    "lut_preset": "log_to_rec709_clean",
+    "lut_preset": "none",
     "notes": "Clean natural studio color; keep captions high-contrast against dark clothing or subtle bottom gradient scrim."
   },
   "typography": {
     "headline_font": "Plus Jakarta Sans",
     "body_font": "DM Sans",
     "mono_or_accent_font": "IBM Plex Mono",
-    "weights": "700 Bold active word, 600 SemiBold base caption",
+    "weights": "Regular captions. Reserve emphasis for the speaker’s voice.",
     "casing": "Sentence case (easier to scan at 360px phone width than ALL CAPS walls)",
-    "notes": "Never use neon green/cyan pill boxes behind words; use clean single-color highlight + crisp dark outline/shadow."
+    "notes": "Place names and context in clear space. Keep faces and gestures visible."
   },
   "caption_look": {
-    "enabled": true,
-    "font": "Plus Jakarta Sans",
+    "enabled": false,
+    "font": "DejaVu Sans",
     "size_px_1080": 62,
-    "weight": "700",
+    "weight": "400",
     "color": "#FFFFFF",
-    "highlight_color": "#F5C451",
+    "highlight_color": null,
     "letter_spacing": "-0.01em",
-    "shadow": "0 4px 14px rgba(0,0,0,0.75)",
+    "shadow": "Thin dark outline",
     "alignment": "center",
     "line_height": 1.12,
     "vertical_position_pct": "66 to 70% height (Y 1265 to 1345 px on 1080x1920, clear of TikTok/Reels/Shorts UI)",
-    "words_per_group": "3 to 5 words conversational (2 to 3 words on high-energy punchlines)",
+    "words_per_group": "One spoken phrase per cue, up to two lines",
     "pause_break_ms": 150,
-    "exit_behavior": "Hard-kill exiting caption group immediately; zero lingering fade overlap"
+    "exit_behavior": "Cut on phrase boundaries"
   },
   "motion_physics": {
-    "easing_in": "Instant word highlight or 2-frame crisp opacity/scale settle (1.0 -> 1.04 max)",
+    "easing_in": "No animation on timed dialogue.",
     "easing_out": "Hard-kill on group exit",
     "overlap_pct": "0% between caption groups",
     "landed_state": "Dead still; never shake, bounce, or jitter captions",
@@ -87,7 +87,7 @@
   "pipeline_flags": {
     "aspect": "9:16",
     "fps": 30,
-    "lut-preset": "log_to_rec709_clean",
+    "lut-preset": "none",
     "target-lufs": -14,
     "max-duration": 60
   }

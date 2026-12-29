@@ -15,6 +15,14 @@ Work from the directory containing `skills/`, `styles/` and `scripts/`. If only 
 4. For a visual sequence, list the shots in viewing order. Give each a role and a specific reason. In a microphone test, let the audience hear the same phrase through each microphone, keep music out of both samples and leave a moment for the listener to decide before the verdict.
 5. Run `--plan-only` and inspect the source strips linked in `edit_decisions.md`. Check the start, middle and end of a gesture, reaction, product reveal or screen change against the original footage. A strip can miss the decisive frame. For a screen demo, mark the region containing the control and its result with `focus`, or use a proof shot to show the entire screen. Remove a cut, title or effect that hides evidence.
 
+## Give the footage the first say
+
+- Start with the sound and image alone. In a demo, hold the actual click and the changed result together. In an interview, let a qualification or reaction finish. For a movement study, show where the weight lands before cutting away.
+- Write a title only when it identifies a person, location or detail the viewer might miss. Replace slogans with something verifiable in the frame. If another clip could take the same headline unchanged, try deleting it.
+- Check the plan for similar views across files. A repeated angle can prove a difference. Reusing a running shot to illustrate unrelated ideas adds little. Keep comparisons, remove filler and never delete repeated speech just because two frames match.
+- Listen before adding a track. Preserve location sound, breaths and product noises. Use `--music` or `--auto-music` only when the brief benefits. Grade against a neutral reference. Check faces, highlights and white objects before applying a look.
+- For captions, time a plain SRT to the final cut and supply `--captions`. Use a phrase at a time. Avoid automatic yellow highlights, bouncing words and extra labels over existing text. Review the beginning, midpoint and end of each title with motion playing. Check at phone size with sound muted and again with sound on.
+
 ## Plan and render
 
 A story file names clips from the supplied input. Times are in seconds. A `dialogue` shot runs to the source end unless you specify `seconds`. Verify both the start and the end of each range against the source.

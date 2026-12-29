@@ -139,6 +139,7 @@ def build_editorial_lower_third_html(
     width: int,
     height: int,
     style: Optional[str] = None,
+    layout: Optional[Dict[str, Any]] = None,
 ) -> str:
     """Build the title using the selected card's typographic treatment."""
     dur_ms = int(round(duration_s * 1000))
@@ -152,7 +153,24 @@ def build_editorial_lower_third_html(
     sub_size = 15 if is_vertical else 16
     sub_block = f'<div class="subhead" id="subhead">{safe_sub}</div>' if safe_sub else ""
 
-    variant = ""
+    layout = layout or {"position": "bottom-left"}
+    right = layout["position"].endswith("right")
+    top = layout["position"].startswith("top")
+    ink = "#161616" if layout.get("dark_ink") else "#fffefa"
+    backing = "transparent"
+    if layout.get("backing"):
+        backing = "rgba(253,252,248,.94)" if layout.get("dark_ink") else "rgba(15,15,15,.88)"
+    family = {
+        "documentary-paper-collage": "Georgia, 'DejaVu Serif',serif",
+        "35mm-film-lifestyle-diary": "Georgia, 'DejaVu Serif',serif",
+        "dark-cinema-product-launch": "'DejaVu Sans Mono', monospace",
+    }.get(style, "Inter, 'Helvetica Neue', 'DejaVu Sans',sans-serif")
+    variant = f"""
+    .lower-third {{background:{backing};padding:12px 18px;border:0;box-shadow:none;border-radius:0;}}
+    .accent-bar {{display:none}}
+    .headline {{font-family:{family};font-size:{58 if not is_vertical else 56}px;font-weight:500;color:{ink};}}
+    .subhead {{text-transform:none;letter-spacing:0;font-size:36px;color:{ink};}}
+    """
     if style == "field-test":
         variant = """
         .lower-third {background:#fff8e9;color:#172a37;border:0;border-radius:0;box-shadow:none;
@@ -165,9 +183,18 @@ def build_editorial_lower_third_html(
         variant = """
         .lower-third {background:#17342e;border:0;border-radius:0;box-shadow:none;padding:18px 34px;}
         .accent-bar {display:none;}
-        .headline {color:#fff4db;font-family:Georgia,'DejaVu Serif',serif;font-style:italic;font-weight:400;}
+        .headline {color:#fff4db;font-size:50px;font-family:Georgia,'DejaVu Serif',serif;font-style:italic;font-weight:400;}
         .subhead {text-transform:none;letter-spacing:.03em;color:#e9bb77;}
         """
+    variant += f"""
+    .lower-third {{
+      left:{'auto' if right else '6%'};right:{'6%' if right else 'auto'};
+      top:{'12%' if top else 'auto'};bottom:{'auto' if top else ('17%' if is_vertical else '8%')};
+      max-width:{79 if is_vertical else 41}%;text-align:{'right' if right else 'left'};
+      overflow-wrap:anywhere;
+    }}
+    .lower-third,.headline,.subhead {{transform:none;}}
+    """
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -267,28 +294,12 @@ def build_editorial_lower_third_html(
   const subhead = document.getElementById("subhead");
 
   function renderAt(tMs) {{
-    const enterCard = easeOutCubic((tMs - 40) / 420);
-    const enterBar = easeOutCubic((tMs - 140) / 360);
-    const enterHead = easeOutCubic((tMs - 200) / 400);
-    const enterSub = easeOutCubic((tMs - 300) / 380);
-
     const exitStart = Math.max(800, TOTAL_MS - 480);
-    const exitP = easeInCubic((tMs - exitStart) / 440);
-    const outOpacity = 1 - exitP;
-    const outShift = exitP * 16;
-
-    card.style.opacity = String(enterCard * outOpacity);
-    card.style.transform = "translateY(" + ((1 - enterCard) * 26 + outShift) + "px)";
-
-    bar.style.transform = "scaleY(" + enterBar + ")";
-
-    headline.style.opacity = String(enterHead * outOpacity);
-    headline.style.transform = "translateY(" + ((1 - enterHead) * 12) + "px)";
-
-    if (subhead) {{
-      subhead.style.opacity = String(enterSub * outOpacity);
-      subhead.style.transform = "translateY(" + ((1 - enterSub) * 10) + "px)";
-    }}
+    const outOpacity = 1 - easeInCubic((tMs - exitStart) / 440);
+    card.style.opacity = String(easeOutCubic(tMs / 240) * outOpacity);
+    bar.style.transform = "scaleY(" + easeOutCubic((tMs - 140) / 360) + ")";
+    headline.style.opacity = String(outOpacity);
+    if (subhead) subhead.style.opacity = String(outOpacity);
   }}
 
   function tick() {{
@@ -372,6 +383,28 @@ def escape_ffmpeg_filter_path(p: Path) -> str:
     return s.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
 
 
+def validate_captions(path, duration, parser):
+    """Accept plain phrase cues in finished timeline order, without style overrides."""
+    try:
+        source = path.read_text(encoding="utf-8-sig").strip()
+    except (OSError, UnicodeError) as exc:
+        parser.error(str(exc))
+    previous = 0
+    stamp = r"(\d{2}):([0-5]\d):([0-5]\d),(\d{3})"
+    for block in re.split(r"\n[ \t]*\n+", source):
+        lines = block.splitlines()
+        times = re.fullmatch(stamp + " --> " + stamp, lines[1]) if len(lines) >= 3 else None
+        if not times or not lines[0].isdigit() or len(lines) > 4 or any(
+            ch in "".join(lines[2:]) for ch in ("{", "}", "<", "\\")
+        ):
+            parser.error("Use numbered plain SRT cues with one or two lines and no styling.")
+        values = list(map(int, times.groups()))
+        start, end = [h*3600 + m*60 + s + ms/1000 for h, m, s, ms in (values[:4], values[4:])]
+        if not previous <= start < end <= duration + .001:
+            parser.error("Use ordered, non-overlapping captions within the final timeline.")
+        previous = end
+
+
 def render_master(
     segments: List[Dict[str, Any]],
     total_duration: float,
@@ -384,6 +417,7 @@ def render_master(
     music_path: Optional[Path],
     target_lufs: float,
     out_master: Path,
+    captions: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Assemble video timeline, grade, alpha composite, mix audio, and 2-pass -14 LUFS master."""
     tmp_dir = Path(tempfile.mkdtemp(prefix="vel_pipe_render_"))
@@ -444,6 +478,18 @@ def render_master(
             v_filters.append(f"[{curr_v}][ov]overlay=0:0:eof_action=pass:shortest=0,format=yuv420p[vout]")
             curr_v = "vout"
             next_idx += 1
+
+        if captions:
+            local = tmp_dir / "captions.srt"
+            shutil.copyfile(captions, local)
+            margin = 52 if height > width else 24
+            size = 11 if height > width else 17
+            css = (f"FontName=DejaVu Sans,FontSize={size},Bold=0,PrimaryColour=&H00FFFFFF,"
+                   f"OutlineColour=&H50000000,Outline=0.85,Shadow=0,Alignment=2,MarginV={margin}")
+            v_filters.append(
+                f"[{curr_v}]subtitles=filename='{escape_ffmpeg_filter_path(local)}':force_style='{css}'[captioned]"
+            )
+            curr_v = "captioned"
 
         video_only = tmp_dir / "video_only.mp4"
         cmd_v = [
@@ -704,6 +750,8 @@ def main() -> int:
     parser.add_argument("--project", help="Project name (default: derived from --out-dir basename)")
     parser.add_argument("--reference", help="Optional reference video for style extraction and final comparison")
     soundtrack = parser.add_mutually_exclusive_group()
+    soundtrack.add_argument("--auto-music", action="store_true", help="Select a library track by tempo")
+    parser.add_argument("--captions", type=Path, help="Burn plain UTF-8 SRT timed to the finished edit")
     soundtrack.add_argument("--music", help="Optional explicit music audio file")
     soundtrack.add_argument("--no-music", action="store_true", help="Leave source sound alone even if the library has music")
     parser.add_argument("--sound-catalog", help="Optional JSON sound catalog to auto-import into --library-db if empty")
@@ -812,7 +860,32 @@ def main() -> int:
             probed_clips, args, card, compute_target_shot_len(target_asl, target_bpm, fps), frame_shot=frame_shot)
     except (ValueError, KeyError, OSError, TypeError) as exc:
         parser.error(str(exc))
+    if args.captions:
+        validate_captions(args.captions, total_duration, parser)
+    lower_third_start_s = lower_third_dur_s = 0.0
+    title_layout = None
+    if args.title:
+        if total_duration < 1.25:
+            parser.error("Allow at least 1.25 seconds to show a title.")
+        lower_third_start_s = round(min(0.8, max(0.0, total_duration - 1.8)) * fps) / fps
+        lower_third_dur_s = round(min(3.2, total_duration - lower_third_start_s) * fps) / fps
+        if not args.title.strip():
+            parser.error("Supply a readable title or omit --title.")
+        try:
+            title_layout = cut_review.plan_title(
+                segments, lower_third_start_s, lower_third_dur_s, height > width, bool(args.captions)
+            )
+        except (ValueError, subprocess.CalledProcessError) as exc:
+            parser.error(str(exc))
     editorial.write_decisions(out_dir, segments, args.style)
+    with (out_dir / "edit_decisions.md").open("a", encoding="utf-8") as notes:
+        if title_layout:
+            notes.write(f"\nTitle in {title_layout['position']} based on {title_layout['samples']} samples. "
+                        "Check the rendered title against faces, text and action.\n")
+            if title_layout["face_risk"]:
+                notes.write("A face may be covered. Shorten or omit the title.\n")
+        for warning in cut_review.repeated_views(segments, out_dir):
+            notes.write(f"\n{warning}\n")
     artifacts["edit_decisions"] = str(out_dir / "edit_decisions.md")
     artifacts["edit_json"] = str(out_dir / "edit_decisions.json")
     print(f"  Review {len(segments)} shots in {artifacts['edit_decisions']}")
@@ -855,7 +928,7 @@ def main() -> int:
             return 1
         music_path = mp
         music_label = f"Explicit: {mp.name}"
-    elif not args.no_music and len(db_data.get("sounds", [])) > 0:
+    elif args.auto_music and len(db_data.get("sounds", [])) > 0:
         picked = select_music_from_library(scripts_dir, db_path, target_bpm, project)
         if picked:
             music_path = Path(picked["path"]).resolve()
@@ -891,15 +964,8 @@ def main() -> int:
     ]
 
     lower_third_path: Optional[Path] = None
-    lower_third_start_s = 0.8
-    lower_third_dur_s = 0.0
-
     v3_clips: List[Dict[str, Any]] = []
     if args.title:
-        if total_duration < 1.25:
-            parser.error("Allow at least 1.25 seconds to show a title.")
-        lower_third_start_s = round(min(0.8, max(0.0, total_duration - 1.8)) * fps) / fps
-        lower_third_dur_s = round(min(3.2, total_duration - lower_third_start_s) * fps) / fps
         lower_third_path = out_dir / "04_lower_third_alpha.mov"
         v3_clips.append({
             "name": "Editorial_Lower_Third_Alpha",
@@ -980,6 +1046,7 @@ def main() -> int:
             width=width,
             height=height,
             style=args.style,
+            layout=title_layout,
         )
         html_path.write_text(html_content, encoding="utf-8")
         run_cmd([
@@ -1019,6 +1086,7 @@ def main() -> int:
         music_path=music_path,
         target_lufs=float(args.target_lufs),
         out_master=master_path,
+        captions=args.captions,
     )
     editorial.verify_frames(master_path, segments, fps)
     review = cut_review.inspect_joins(master_path, segments, fps, out_dir)
@@ -1125,6 +1193,8 @@ def main() -> int:
             "fx": args.fx,
             "style": args.style,
             "title": args.title,
+            "title_layout": title_layout,
+            "captions": str(args.captions) if args.captions else None,
             "subtitle": args.subtitle,
             "max_duration": args.max_duration,
             "target_lufs": args.target_lufs,

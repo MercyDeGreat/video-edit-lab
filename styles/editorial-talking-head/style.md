@@ -18,7 +18,7 @@ A spoken explanation with room for the speaker to think. Show the evidence when 
 | **True Peak Ceiling** | <= -1.5 dBTP |
 | **Loudness Range (LRA)** | 6.0 to 8.5 LU |
 | **Beat / Rhythm Alignment** | Follow speech. A J-cut brings incoming sound in before the picture. |
-| **LUT Preset** | `log_to_rec709_clean` |
+| **LUT Preset** | `none` |
 
 ### Color Palette
 - **Background:** `#121316`
@@ -46,23 +46,17 @@ A spoken explanation with room for the speaker to think. Show the evidence when 
 - **Body Font:** Plus Jakarta Sans
 - **Mono / Accent Font:** IBM Plex Mono
 - **Casing:** Sentence case for readability, UPPERCASE micro-labels (11 to 13 px)
-- **Typography Notes:** Clean editorial lower-thirds aligned to the lower-left rule-of-thirds intersection; never crowd the speaker's face.
+- **Typography Notes:** Place names and context in clear space.
 
 ### Caption Look
-- **Captions Enabled by Default:** Yes
-- **Font / Weight / Size (1080p):** Sohne, 500, 42 px
-- **Base / Highlight Color:** `#F7F6F2` / `#E05A47`
-- **Letter Spacing / Line Height:** `0em` / `1.22`
-- **Shadow:** `0 2px 10px rgba(0,0,0,0.55)`
-- **Alignment & Safe Zone:** center, 86% (16:9) or 70% (9:16)
-- **Grouping & Pause Break:** 3 to 5 words (conversational cadence); break on pauses >= 150 ms
-- **Exit Behavior:** Hard-kill exiting caption group before next group enters
+
+Supply a plain UTF-8 SRT file with `--captions`. Break on complete spoken phrases. Keep the speaker’s wording and qualifiers. Use sentence case, white type and a thin dark outline. Check the longest line on a phone. Keep labels away from the mouth, hands and any controls in the demonstration.
 
 ---
 
 ## 4. Motion & Transitions
 
-- **Arrival Easing:** `cubic-bezier(0.22, 1, 0.36, 1) restrained editorial ease-out`
+- **Arrival Easing:** Cut directly to each phrase.
 - **Exit Easing:** `cubic-bezier(0.64, 0, 0.78, 0) crisp slide/mask tuck`
 - **Element Overlap:** 30% between lower-third rule line and text reveal
 - **Landed State:** Hold titles still once they land.

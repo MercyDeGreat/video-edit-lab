@@ -22,35 +22,35 @@
     "primary_text": "#F7F6F2",
     "accent": "#E05A47",
     "secondary_accent": "#B8BDC7",
-    "lut_preset": "log_to_rec709_clean",
+    "lut_preset": "none",
     "notes": "True-to-life skin tones parked cleanly on the 123-degree vectorscope line; clean studio contrast without teal-orange overkill."
   },
   "typography": {
     "headline_font": "Sohne",
     "body_font": "Plus Jakarta Sans",
     "mono_or_accent_font": "IBM Plex Mono",
-    "weights": "600 SemiBold chapter headers, 400 Regular lower-third subtitles",
+    "weights": "Regular captions. Reserve emphasis for the speaker’s voice.",
     "casing": "Sentence case for readability, UPPERCASE micro-labels (11 to 13 px)",
-    "notes": "Clean editorial lower-thirds aligned to the lower-left rule-of-thirds intersection; never crowd the speaker's face."
+    "notes": "Place names and context in clear space. Keep faces and gestures visible."
   },
   "caption_look": {
-    "enabled": true,
-    "font": "Sohne",
+    "enabled": false,
+    "font": "DejaVu Sans",
     "size_px_1080": 42,
-    "weight": "500",
-    "color": "#F7F6F2",
-    "highlight_color": "#E05A47",
+    "weight": "400",
+    "color": "#FFFFFF",
+    "highlight_color": null,
     "letter_spacing": "0em",
-    "shadow": "0 2px 10px rgba(0,0,0,0.55)",
+    "shadow": "Thin dark outline",
     "alignment": "center",
     "line_height": 1.22,
     "vertical_position_pct": "86% (16:9) or 70% (9:16)",
-    "words_per_group": "3 to 5 words (conversational cadence)",
+    "words_per_group": "One spoken phrase per cue, up to two lines",
     "pause_break_ms": 150,
-    "exit_behavior": "Hard-kill exiting caption group before next group enters"
+    "exit_behavior": "Cut on phrase boundaries"
   },
   "motion_physics": {
-    "easing_in": "cubic-bezier(0.22, 1, 0.36, 1) restrained editorial ease-out",
+    "easing_in": "No animation on timed dialogue.",
     "easing_out": "cubic-bezier(0.64, 0, 0.78, 0) crisp slide/mask tuck",
     "overlap_pct": "30% between lower-third rule line and text reveal",
     "landed_state": "Hold titles still once they land.",
@@ -89,7 +89,7 @@
   "pipeline_flags": {
     "aspect": "16:9",
     "fps": 24,
-    "lut-preset": "log_to_rec709_clean",
+    "lut-preset": "none",
     "target-lufs": -14
   }
 }
